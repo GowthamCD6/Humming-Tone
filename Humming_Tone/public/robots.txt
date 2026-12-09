@@ -4,4 +4,4 @@ Disallow: /login
 Disallow: /dashboard
 Allow: /
 
-Sitemap: https://hummingtone.com/sitemap.xml
+Sitemap: https://www.hummingtone.com/sitemap.xml

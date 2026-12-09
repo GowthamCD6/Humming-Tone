@@ -1,6 +1,6 @@
 import { SITE_ASSETS } from "../utils/siteAssets";
 
-const PRODUCTION_SITE_URL = "https://hummingtone.com";
+const PRODUCTION_SITE_URL = "https://www.hummingtone.com";
 
 export function detectEnvironment() {
   if (typeof window === "undefined") {
@@ -15,7 +15,7 @@ export function detectEnvironment() {
 
 export const seoConfig = {
   siteUrl: (typeof import.meta !== "undefined" && import.meta.env?.VITE_SITE_URL) || PRODUCTION_SITE_URL,
-  preferredHost: "hummingtone.com",
+  preferredHost: "www.hummingtone.com",
   defaultLocale: "en",
   defaultTitle: "Humming Tone | Contemporary Apparel & Bespoke Atelier",
   titleTemplate: "%s | Humming Tone",

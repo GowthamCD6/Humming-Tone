@@ -4,7 +4,7 @@ const { buildRobotsTxt, buildSitemap } = require("../../seo/core.cjs");
 
 const router = express.Router();
 
-const SITE_URL = (process.env.SITE_URL || process.env.CLIENT_URL || "https://hummingtone.com").replace(
+const SITE_URL = (process.env.SITE_URL || process.env.CLIENT_URL || "https://www.hummingtone.com").replace(
   /\/+$/,
   ""
 );

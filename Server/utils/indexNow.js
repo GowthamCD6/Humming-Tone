@@ -8,7 +8,7 @@ const DEDUPE_TTL_MS = 60 * 1000;
 const recentSubmissions = new Map();
 
 function getSiteOrigin() {
-  const raw = process.env.SITE_URL || process.env.CLIENT_URL || "https://hummingtone.com";
+  const raw = process.env.SITE_URL || process.env.CLIENT_URL || "https://www.hummingtone.com";
   return raw.replace(/\/+$/, "");
 }
 
