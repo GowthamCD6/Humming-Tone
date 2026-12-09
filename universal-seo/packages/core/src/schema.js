@@ -33,6 +33,7 @@ export function organizationSchema(data = {}) {
     "@type": "Organization",
     "@id": data.id || `${String(data.url).replace(/\/+$/, "")}#organization`,
     name: data.name,
+    alternateName: data.alternateName,
     url: data.url,
     logo: data.logo
       ? {
@@ -40,6 +41,7 @@ export function organizationSchema(data = {}) {
           url: data.logo,
         }
       : undefined,
+    image: Array.isArray(data.images) ? data.images.filter(Boolean) : data.image,
     email: data.email,
     telephone: data.telephone,
     sameAs: Array.isArray(data.sameAs) ? data.sameAs.filter(Boolean) : undefined,
@@ -70,6 +72,7 @@ export function websiteSchema(data = {}) {
     "@type": "WebSite",
     "@id": data.id || `${baseUrl}#website`,
     name: data.name,
+    alternateName: data.alternateName,
     url: data.url,
     description: data.description,
     inLanguage: data.inLanguage || "en",

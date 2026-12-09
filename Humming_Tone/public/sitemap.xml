@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://www.hummingtone.com/usertab/home</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto,w_1800/v1788019113/hummingtone/site-assets/home1_1788019104412.png</image:loc>
+      <image:title>Humming Tone Contemporary Apparel Collection</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto,w_1200/v1788019101/hummingtone/site-assets/craftsmanship_1788019099963.jpg</image:loc>
+      <image:title>Humming Tone Bespoke Atelier Craftsmanship</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto,w_400/v1788019114/hummingtone/site-assets/logo_1788019115174.png</image:loc>
+      <image:title>Humming Tone Official Logo</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://www.hummingtone.com/usertab/all-products</loc>
@@ -16,31 +28,6 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.hummingtone.com/usertab/men</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.hummingtone.com/usertab/women</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.hummingtone.com/usertab/children</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.hummingtone.com/usertab/baby</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.hummingtone.com/usertab/sports</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://www.hummingtone.com/usertab/customize</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -49,6 +36,14 @@
     <loc>https://www.hummingtone.com/usertab/about-us</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto,w_1600/v1788019093/hummingtone/site-assets/about_hero_1788019093351.jpg</image:loc>
+      <image:title>Humming Tone Atelier Studio</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto,w_1200/v1788019091/hummingtone/site-assets/about_detail_1788019091290.jpg</image:loc>
+      <image:title>Precision Tailoring Detail at Humming Tone</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://www.hummingtone.com/usertab/contact_us</loc>
@@ -76,33 +71,67 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://www.hummingtone.com/usertab/men</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.hummingtone.com/usertab/sports</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://www.hummingtone.com/usertab/details/180014</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto/v1788366317/hummingtone/products/whtf9hn39opvijcrypmt.jpg</image:loc>
+      <image:title>Infinity Bird Graphic T-Shirt</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://www.hummingtone.com/usertab/details/180013</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto/v1788366068/hummingtone/products/kyziota41sypnebgpfox.jpg</image:loc>
+      <image:title>Three-Headed Wolf Graphic T-Shirt</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://www.hummingtone.com/usertab/details/180012</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto/v1788365416/hummingtone/products/bl3ky28nporwypyqg2j0.jpg</image:loc>
+      <image:title>Purple Dragon Graphic Oversized T-Shirt</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://www.hummingtone.com/usertab/details/180011</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto/v1788365134/hummingtone/products/tbecvmnt9ne70nywh7bn.jpg</image:loc>
+      <image:title>Gothic Angel Graphic Oversized T-Shirt</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://www.hummingtone.com/usertab/details/180010</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto/v1788364893/hummingtone/products/btsd6rvkn820bsenuetk.jpg</image:loc>
+      <image:title>Tiger Graphic Oversized T-Shirt</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://www.hummingtone.com/usertab/details/150010</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto/v1788018657/hummingtone/products/ewbbkfchwqd54hqve2oz.jpg</image:loc>
+      <image:title>MENS -OVERSIZED-BLACK</image:title>
+    </image:image>
   </url>
 </urlset>

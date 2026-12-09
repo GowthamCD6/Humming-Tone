@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import UserFooter from '../../../components/User-Footer-Card/UserFooter';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import PhoneInTalkOutlinedIcon from '@mui/icons-material/PhoneInTalkOutlined';
@@ -9,13 +9,22 @@ import InstagramIcon from '@mui/icons-material/Instagram';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import SeoHead from '../../../seo/SeoHead';
 import { webPageSchema, breadcrumbSchema, localBusinessSchema } from '../../../seo/core';
-import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
-import { getSiteContent } from '../../../utils/siteContentStore';
+import { getCanonicalSiteUrl, parseStoreAddress, DEFAULT_STORE_INFO } from '../../../seo/seoConfig';
+import { getSiteContent, fetchSiteContent } from '../../../utils/siteContentStore';
+import { SITE_ASSETS } from '../../../utils/siteAssets';
 
 // Contact page reuses the premium policy styling for a consistent look.
 const ContactUs = () => {
+	const [siteData, setSiteData] = useState(() => getSiteContent());
+
+	useEffect(() => {
+		fetchSiteContent().then((data) => {
+			if (data) setSiteData(data);
+		}).catch(() => {});
+	}, []);
+
 	const siteUrl = getCanonicalSiteUrl();
-	const company = getSiteContent()?.footer?.company || {};
+	const company = siteData?.footer?.company || {};
 
 	return (
 		<div className="support-contactus-page">
@@ -33,17 +42,12 @@ const ContactUs = () => {
 							websiteUrl: siteUrl,
 						}),
 						localBusinessSchema({
-							name: 'Humming Tone',
+							name: siteData?.footer?.brandName || DEFAULT_STORE_INFO.brandName,
 							url: siteUrl,
-							email: company.email || 'fashionandmore.md@gmail.com',
-							telephone: company.phone || '+91 80729 77025',
-							address: {
-								streetAddress: '49, Rayapuram West Street',
-								addressLocality: 'Tirupur',
-								addressRegion: 'Tamil Nadu',
-								postalCode: '641604',
-								addressCountry: 'IN',
-							},
+							image: [SITE_ASSETS.homeHero, SITE_ASSETS.logo],
+							email: company.email || DEFAULT_STORE_INFO.email,
+							telephone: company.phone || DEFAULT_STORE_INFO.phone,
+							address: parseStoreAddress(company.address),
 						}),
 						breadcrumbSchema([
 							{ name: 'Home', url: `${siteUrl}/usertab/home` },

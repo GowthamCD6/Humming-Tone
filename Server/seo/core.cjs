@@ -127,6 +127,7 @@ function buildSitemap(routes = [], config = {}) {
     }
     if (r.changefreq) entry.changefreq = r.changefreq;
     if (typeof r.priority === "number") entry.priority = r.priority.toFixed(1);
+    if (Array.isArray(r.images)) entry.images = r.images.filter((i) => i && i.loc);
     entries.push(entry);
   }
 
@@ -137,12 +138,18 @@ function buildSitemap(routes = [], config = {}) {
         if (e.lastmod) parts.push(`    <lastmod>${escapeXml(e.lastmod)}</lastmod>`);
         if (e.changefreq) parts.push(`    <changefreq>${escapeXml(e.changefreq)}</changefreq>`);
         if (e.priority) parts.push(`    <priority>${escapeXml(e.priority)}</priority>`);
+        for (const img of e.images || []) {
+          parts.push("    <image:image>");
+          parts.push(`      <image:loc>${escapeXml(img.loc)}</image:loc>`);
+          if (img.title) parts.push(`      <image:title>${escapeXml(img.title)}</image:title>`);
+          parts.push("    </image:image>");
+        }
         return `  <url>\n${parts.join("\n")}\n  </url>`;
       })
       .join("\n");
     return [
       '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
       items,
       "</urlset>",
       "",

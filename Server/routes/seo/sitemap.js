@@ -38,7 +38,25 @@ function getSeoConfig() {
 }
 
 const STATIC_PUBLIC_ROUTES = [
-  { path: "/usertab/home", changefreq: "daily", priority: 1.0 },
+  {
+    path: "/usertab/home",
+    changefreq: "daily",
+    priority: 1.0,
+    images: [
+      {
+        loc: "https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto,w_1800/v1788019113/hummingtone/site-assets/home1_1788019104412.png",
+        title: "Humming Tone Contemporary Apparel Collection",
+      },
+      {
+        loc: "https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto,w_1200/v1788019101/hummingtone/site-assets/craftsmanship_1788019099963.jpg",
+        title: "Humming Tone Bespoke Atelier Craftsmanship",
+      },
+      {
+        loc: "https://res.cloudinary.com/agoiw3rz/image/upload/f_auto,q_auto,w_400/v1788019114/hummingtone/site-assets/logo_1788019115174.png",
+        title: "Humming Tone Official Logo",
+      },
+    ],
+  },
   { path: "/usertab/all-products", changefreq: "daily", priority: 0.9 },
   { path: "/usertab/featured-products", changefreq: "daily", priority: 0.9 },
   { path: "/usertab/customize", changefreq: "weekly", priority: 0.8 },
@@ -89,7 +107,7 @@ async function loadDynamicRoutes() {
     }
 
     const products = await queryPromise(
-      `SELECT p.id, p.gender, p.updated_at, p.created_at
+      `SELECT p.id, p.name, p.image_path, p.gender, p.updated_at, p.created_at
        FROM products p
        LEFT JOIN genders g ON LOWER(g.name) = LOWER(p.gender)
        WHERE p.is_active = 1 AND (g.is_active IS NULL OR g.is_active = 1)
@@ -99,11 +117,18 @@ async function loadDynamicRoutes() {
     for (const p of products) {
       if (!p?.id) continue;
       const updated = p.updated_at || p.created_at;
+      const imgLoc =
+        p.image_path && /^https?:\/\//i.test(p.image_path)
+          ? p.image_path.includes("cloudinary.com") && !p.image_path.includes("/f_auto")
+            ? p.image_path.replace("/upload/", "/upload/f_auto,q_auto/")
+            : p.image_path
+          : null;
       routes.push({
         path: `/usertab/details/${p.id}`,
         lastModified: updated ? new Date(updated).toISOString() : undefined,
         changefreq: "weekly",
         priority: 0.7,
+        images: imgLoc ? [{ loc: imgLoc, title: p.name || "Humming Tone Product" }] : [],
       });
     }
   } catch (err) {

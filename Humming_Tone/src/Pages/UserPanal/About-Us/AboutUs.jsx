@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { SITE_ASSETS } from '../../../utils/siteAssets';
 import UserFooter from '../../../components/User-Footer-Card/UserFooter';
@@ -6,8 +6,8 @@ import { Link } from 'react-router-dom';
 import './AboutUs.css';
 import SeoHead from '../../../seo/SeoHead';
 import { webPageSchema, breadcrumbSchema, localBusinessSchema } from '../../../seo/core';
-import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
-import { getSiteContent } from '../../../utils/siteContentStore';
+import { getCanonicalSiteUrl, parseStoreAddress, DEFAULT_STORE_INFO } from '../../../seo/seoConfig';
+import { getSiteContent, fetchSiteContent } from '../../../utils/siteContentStore';
 
 const aboutHeroImage = SITE_ASSETS.aboutHero;
 const aboutHeroVideo = SITE_ASSETS.aboutVideo;
@@ -15,12 +15,17 @@ const aboutDetailImage = SITE_ASSETS.aboutDetail;
 const craftsmanshipImage = SITE_ASSETS.craftsmanship;
 
 const AboutUs = () => {
+  const [siteData, setSiteData] = useState(() => getSiteContent());
+
   useEffect(() => {
     window.scrollTo(0, 0);
+    fetchSiteContent().then((data) => {
+      if (data) setSiteData(data);
+    }).catch(() => {});
   }, []);
 
   const siteUrl = getCanonicalSiteUrl();
-  const company = getSiteContent()?.footer?.company || {};
+  const company = siteData?.footer?.company || {};
 
   return (
     <div className="luxury-about-page">
@@ -39,18 +44,12 @@ const AboutUs = () => {
               websiteUrl: siteUrl,
             }),
             localBusinessSchema({
-              name: 'Humming Tone Atelier',
+              name: siteData?.footer?.brandName || DEFAULT_STORE_INFO.brandName,
               url: siteUrl,
-              image: aboutHeroImage,
-              email: company.email || 'fashionandmore.md@gmail.com',
-              telephone: company.phone || '+91 80729 77025',
-              address: {
-                streetAddress: '49, Rayapuram West Street',
-                addressLocality: 'Tirupur',
-                addressRegion: 'Tamil Nadu',
-                postalCode: '641604',
-                addressCountry: 'IN',
-              },
+              image: [aboutHeroImage, aboutDetailImage, craftsmanshipImage],
+              email: company.email || DEFAULT_STORE_INFO.email,
+              telephone: company.phone || DEFAULT_STORE_INFO.phone,
+              address: parseStoreAddress(company.address),
             }),
             breadcrumbSchema([
               { name: 'Home', url: `${siteUrl}/usertab/home` },

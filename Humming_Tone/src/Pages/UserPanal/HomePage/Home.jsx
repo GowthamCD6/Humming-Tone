@@ -8,10 +8,10 @@ import './Home.css';
 import axios from 'axios';
 import { Link, useLocation } from 'react-router-dom';
 import { API_BASE_URL, getImageUrl } from '../../../utils/apiConfig';
-import { getSiteContent } from '../../../utils/siteContentStore';
+import { getSiteContent, fetchSiteContent } from '../../../utils/siteContentStore';
 import SeoHead from '../../../seo/SeoHead';
-import { organizationSchema, websiteSchema, webPageSchema } from '../../../seo/core';
-import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
+import { webPageSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl, buildStoreBusinessSchemas } from '../../../seo/seoConfig';
 
 const homeImage = SITE_ASSETS.homeHero;
 const craftsmanshipImage = SITE_ASSETS.craftsmanship;
@@ -21,6 +21,7 @@ const Home = ({ onViewDetails: _onViewDetails = () => {} }) => {
   const [newArrivals, setNewArrivals] = useState([]);
   const [loadingFeatured, setLoadingFeatured] = useState(true);
   const [loadingNewArrivals, setLoadingNewArrivals] = useState(true);
+  const [siteData, setSiteData] = useState(() => getSiteContent());
   const location = useLocation();
 
   useEffect(() => {
@@ -68,29 +69,14 @@ const Home = ({ onViewDetails: _onViewDetails = () => {} }) => {
 
     fetchFeaturedProducts();
     fetchNewArrivals();
+    fetchSiteContent().then((data) => {
+      if (data) setSiteData(data);
+    }).catch(() => {});
   }, []);
 
   const siteUrl = getCanonicalSiteUrl();
-  const siteData = getSiteContent();
-  const company = siteData?.footer?.company || {};
-  const socialLinks = Object.values(siteData?.footer?.social || {}).filter(
-    (u) => typeof u === 'string' && /^https?:\/\//i.test(u)
-  );
   const homeJsonLd = [
-    organizationSchema({
-      name: siteData?.footer?.brandName || 'Humming Tone',
-      url: siteUrl,
-      logo: SITE_ASSETS.logo,
-      email: company.email || undefined,
-      telephone: company.phone || undefined,
-      sameAs: socialLinks,
-    }),
-    websiteSchema({
-      name: 'Humming Tone',
-      url: siteUrl,
-      description:
-        "Explore Humming Tone's curated apparel collections for Men, Women, Children, Baby, Sports, and bespoke Custom Apparel.",
-    }),
+    ...buildStoreBusinessSchemas(siteData),
     webPageSchema({
       name: 'Humming Tone | Contemporary Apparel & Bespoke Atelier',
       url: `${siteUrl}/usertab/home`,
@@ -116,7 +102,15 @@ const Home = ({ onViewDetails: _onViewDetails = () => {} }) => {
       />
       {/* Hero Section */}
       <section className="hero-banner">
-        <div className="hero-visual" style={{ backgroundImage: `url(${homeImage})` }}>
+        <div className="hero-visual">
+          <img
+            src={homeImage}
+            alt="Humming Tone Contemporary Apparel and Bespoke Atelier Collection"
+            className="hero-bg-img"
+            fetchPriority="high"
+            loading="eager"
+            decoding="async"
+          />
           <div className="hero-tint"></div>
         </div>
         
