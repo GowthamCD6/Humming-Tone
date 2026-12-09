@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build:seo": "node scripts/generate-seo.mjs",
+    "build": "node scripts/generate-seo.mjs && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },

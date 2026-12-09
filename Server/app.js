@@ -29,6 +29,7 @@ const adminReviewRoute = require("./routes/admin/review");
 const userReviewRoute = require("./routes/user/review");
 const googleAuthRoute = require("./routes/auth/googleAuth");
 const notificationRoute = require("./routes/user/notification");
+const seoRoute = require("./routes/seo/sitemap");
 const app = express();
 const PORT = process.env.PORT || 5000;
 const path = require('path');
@@ -162,6 +163,15 @@ app.use('/admin', (req, res, next) => {
 
 // Health check endpoint for dynamic auto-discovery
 app.get("/health", (req, res) => res.status(200).json({ status: "ok", service: "humming-tone-api", timestamp: Date.now() }));
+
+// Prevent indexing of transactional/admin/API JSON endpoints
+app.use(["/admin", "/api", "/user/cart", "/user/create_order", "/user/cancel_order", "/user/my_orders", "/user/track_order"], (_req, res, next) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  next();
+});
+
+// Public SEO endpoints (robots.txt, sitemap.xml, optional IndexNow verification)
+app.use("/", seoRoute);
 
 // Admin routes
 app.use("/", adminProductRoute);

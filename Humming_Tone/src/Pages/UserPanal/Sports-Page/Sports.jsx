@@ -6,6 +6,9 @@ import './Sports.css';
 import axios from 'axios';
 import { Link, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL, getImageUrl } from '../../../utils/apiConfig';
+import SeoHead from '../../../seo/SeoHead';
+import { webPageSchema, breadcrumbSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
 
 const Sports = ({ onViewDetails: _onViewDetails = () => {} }) => {
   const [searchParams] = useSearchParams();
@@ -39,15 +42,38 @@ const Sports = ({ onViewDetails: _onViewDetails = () => {} }) => {
     fetchProducts();
   }, [selectedCategory]);
 
+  const siteUrl = getCanonicalSiteUrl();
+  const headingText = selectedCategory ? `Sports ${selectedCategory}` : "Sports Collection";
+
   return (
     <div className="sports-collection-page">
+      <SeoHead
+        page={{
+          title: headingText,
+          description: `Shop performance-ready ${headingText} activewear by Humming Tone built for breathability and movement.`,
+          path: '/usertab/sports',
+          canonical: `${siteUrl}/usertab/sports`,
+          jsonLd: [
+            webPageSchema({
+              type: 'CollectionPage',
+              name: `${headingText} | Humming Tone`,
+              url: `${siteUrl}/usertab/sports`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: 'Home', url: `${siteUrl}/usertab/home` },
+              { name: 'Sports Collection', url: `${siteUrl}/usertab/sports` },
+            ]),
+          ],
+        }}
+      />
       {/* Products Section - Conditional Rendering */}
       {loading ? (
         <div className="sports-products-section">
           <div className="sports-section-intro">
-            <h2 className="sports-section-heading">
-              {selectedCategory ? `Sports ${selectedCategory}` : "Sports Collection"}
-            </h2>
+            <h1 className="sports-section-heading">
+              {headingText}
+            </h1>
             <div className="sports-heading-accent"></div>
           </div>
           <ProductGridSkeleton count={8} />
@@ -55,9 +81,9 @@ const Sports = ({ onViewDetails: _onViewDetails = () => {} }) => {
       ) : products.length > 0 ? (
         <div className="sports-products-section">
           <div className="sports-section-intro">
-            <h2 className="sports-section-heading">
-              {selectedCategory ? `Sports ${selectedCategory}` : "Sports Collection"}
-            </h2>
+            <h1 className="sports-section-heading">
+              {headingText}
+            </h1>
             <div className="sports-heading-accent"></div>
           </div>
           

@@ -1,0 +1,35 @@
+name: Universal SEO CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  seo-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Universal SEO unit and integration tests
+        working-directory: universal-seo
+        run: npm test
+
+      - name: Install and lint/build Humming_Tone storefront
+        working-directory: Humming_Tone
+        run: |
+          npm ci
+          npm run lint
+          npm run build:seo
+          npm run build
+
+      - name: Verify generated robots.txt and sitemap.xml
+        run: |
+          test -f Humming_Tone/dist/robots.txt
+          test -f Humming_Tone/dist/sitemap.xml
+          grep -q "https://hummingtone.com/sitemap.xml" Humming_Tone/dist/robots.txt
+          grep -q "<urlset" Humming_Tone/dist/sitemap.xml

@@ -4,6 +4,10 @@ import { SITE_ASSETS } from '../../../utils/siteAssets';
 import UserFooter from '../../../components/User-Footer-Card/UserFooter';
 import { Link } from 'react-router-dom';
 import './AboutUs.css';
+import SeoHead from '../../../seo/SeoHead';
+import { webPageSchema, breadcrumbSchema, localBusinessSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
+import { getSiteContent } from '../../../utils/siteContentStore';
 
 const aboutHeroImage = SITE_ASSETS.aboutHero;
 const aboutHeroVideo = SITE_ASSETS.aboutVideo;
@@ -15,8 +19,46 @@ const AboutUs = () => {
     window.scrollTo(0, 0);
   }, []);
 
+  const siteUrl = getCanonicalSiteUrl();
+  const company = getSiteContent()?.footer?.company || {};
+
   return (
     <div className="luxury-about-page">
+      <SeoHead
+        page={{
+          title: 'About Us',
+          description:
+            'Discover the story, tailoring craftsmanship, and design philosophy behind Humming Tone — Tirupur atelier for contemporary apparel.',
+          path: '/usertab/about-us',
+          ogImage: aboutHeroImage,
+          jsonLd: [
+            webPageSchema({
+              type: 'AboutPage',
+              name: 'About Us | Humming Tone',
+              url: `${siteUrl}/usertab/about-us`,
+              websiteUrl: siteUrl,
+            }),
+            localBusinessSchema({
+              name: 'Humming Tone Atelier',
+              url: siteUrl,
+              image: aboutHeroImage,
+              email: company.email || 'fashionandmore.md@gmail.com',
+              telephone: company.phone || '+91 80729 77025',
+              address: {
+                streetAddress: '49, Rayapuram West Street',
+                addressLocality: 'Tirupur',
+                addressRegion: 'Tamil Nadu',
+                postalCode: '641604',
+                addressCountry: 'IN',
+              },
+            }),
+            breadcrumbSchema([
+              { name: 'Home', url: `${siteUrl}/usertab/home` },
+              { name: 'About Us', url: `${siteUrl}/usertab/about-us` },
+            ]),
+          ],
+        }}
+      />
 
       {/* ── 1. Hero Banner with Background Video ── */}
       <section className="about-atelier-hero">

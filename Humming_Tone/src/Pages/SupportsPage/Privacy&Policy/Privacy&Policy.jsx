@@ -1,9 +1,32 @@
 import React from 'react';
 import UserFooter from '../../../components/User-Footer-Card/UserFooter';
+import SeoHead from '../../../seo/SeoHead';
+import { webPageSchema, breadcrumbSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
 
 const PrivacyPolicy = () => {
+  const siteUrl = getCanonicalSiteUrl();
+
   return (
     <div className="privacy-policy-container">
+      <SeoHead
+        page={{
+          title: 'Privacy Policy',
+          description: 'Learn how Humming Tone collects, uses, protects, and manages your personal information and order privacy.',
+          path: '/usertab/privacy_policy',
+          jsonLd: [
+            webPageSchema({
+              name: 'Privacy Policy | Humming Tone',
+              url: `${siteUrl}/usertab/privacy_policy`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: 'Home', url: `${siteUrl}/usertab/home` },
+              { name: 'Privacy Policy', url: `${siteUrl}/usertab/privacy_policy` },
+            ]),
+          ],
+        }}
+      />
       {/* Internal CSS Styles */}
       <style>{`
         /* Policy Pages Styling - Premium Design with Dark Footer */

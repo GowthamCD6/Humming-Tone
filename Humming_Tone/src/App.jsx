@@ -2,11 +2,12 @@ import { useState, useEffect, lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import Login from "./Pages/LoginPage/Login.jsx";
-import AdminTab from "./components/AdminTab/AdminTab.jsx";
+const AdminTab = lazy(() => import("./components/AdminTab/AdminTab.jsx"));
 import UserTab from "./components/UserTab/UserTab.jsx";
 import { fetchSiteContent, getSiteContent } from "./utils/siteContentStore";
 import { API_BASE_URL } from "./utils/apiConfig";
 import LottieLoader from "./components/LottieLoader/LottieLoader.jsx";
+import SeoHead from "./seo/SeoHead.jsx";
 
 // User pages (Direct imports for instant static filter & layout render)
 import Home from "./Pages/UserPanal/HomePage/Home.jsx";
@@ -17,7 +18,9 @@ import Women from "./Pages/UserPanal/Women-Page/Women's.jsx";
 import Children from "./Pages/UserPanal/Children's-Page/Children's.jsx";
 import Baby from "./Pages/UserPanal/Baby-Page/Baby.jsx";
 import Sports from "./Pages/UserPanal/Sports-Page/Sports.jsx";
-import CustomizePage from "./Pages/UserPanal/Customize-Product/Customize.jsx";
+const CustomizePage = lazy(() =>
+  import("./Pages/UserPanal/Customize-Product/Customize.jsx")
+);
 import CartPage from "./Pages/UserPanal/Cart-Page/CartPage.jsx";
 import ProductDetail from "./Pages/UserPanal/Prodect-Details/Details.jsx";
 import CheckOut from "./Pages/UserPanal/CheckOut/CheckOut.jsx";
@@ -43,23 +46,23 @@ const ReturnAndExchange = lazy(() =>
   import("./Pages/SupportsPage/Return&Exchange/Return&Exchange.jsx")
 );
 
-// Admin pages
-import Dashboard from './Pages/AdminPanal/Dashboard/Dashboard.jsx';
-import ManageProduct from './Pages/AdminPanal/ManageProduct/ManageProduct.jsx';
-import AddProduct from './Pages/AdminPanal/AddProduct/AddProduct.jsx';
-import ManageOrder from './Pages/AdminPanal/ManageOrder/ManageOrder.jsx';
-import SiteContent from './Pages/AdminPanal/SiteContent/SiteContent.jsx';
-import ProductData from './Pages/AdminPanal/ProductData/ProductData.jsx';
-import ProductBuyer from './Pages/AdminPanal/BuyerData/Buyer.jsx';
-import OrderDetails from "./Pages/AdminPanal/ManageOrder/OrderDetails/OrderDetails.jsx";
-import Inventory from "./Pages/AdminPanal/Inventory/Inventory.jsx";
-import ManageAdmin from './Pages/AdminPanal/ManageAdmin/ManageAdmin.jsx';
-import ManageReviews from './Pages/AdminPanal/ManageReviews/ManageReviews.jsx';
-import DataExport from './Pages/AdminPanal/DataExport/DataExport.jsx';
-import ManageNotifications from './Pages/AdminPanal/ManageNotifications/ManageNotifications.jsx';
-import ManageCustomize from './Pages/AdminPanal/ManageCustomize/ManageCustomize.jsx';
-import ManageCustomizeOrders from './Pages/AdminPanal/ManageCustomizeOrders/ManageCustomizeOrders.jsx';
-import ManageReturns from './Pages/AdminPanal/ManageReturns/ManageReturns.jsx';
+// Admin pages (code-split to keep public storefront LCP/INP fast)
+const Dashboard = lazy(() => import('./Pages/AdminPanal/Dashboard/Dashboard.jsx'));
+const ManageProduct = lazy(() => import('./Pages/AdminPanal/ManageProduct/ManageProduct.jsx'));
+const AddProduct = lazy(() => import('./Pages/AdminPanal/AddProduct/AddProduct.jsx'));
+const ManageOrder = lazy(() => import('./Pages/AdminPanal/ManageOrder/ManageOrder.jsx'));
+const SiteContent = lazy(() => import('./Pages/AdminPanal/SiteContent/SiteContent.jsx'));
+const ProductData = lazy(() => import('./Pages/AdminPanal/ProductData/ProductData.jsx'));
+const ProductBuyer = lazy(() => import('./Pages/AdminPanal/BuyerData/Buyer.jsx'));
+const OrderDetails = lazy(() => import("./Pages/AdminPanal/ManageOrder/OrderDetails/OrderDetails.jsx"));
+const Inventory = lazy(() => import("./Pages/AdminPanal/Inventory/Inventory.jsx"));
+const ManageAdmin = lazy(() => import('./Pages/AdminPanal/ManageAdmin/ManageAdmin.jsx'));
+const ManageReviews = lazy(() => import('./Pages/AdminPanal/ManageReviews/ManageReviews.jsx'));
+const DataExport = lazy(() => import('./Pages/AdminPanal/DataExport/DataExport.jsx'));
+const ManageNotifications = lazy(() => import('./Pages/AdminPanal/ManageNotifications/ManageNotifications.jsx'));
+const ManageCustomize = lazy(() => import('./Pages/AdminPanal/ManageCustomize/ManageCustomize.jsx'));
+const ManageCustomizeOrders = lazy(() => import('./Pages/AdminPanal/ManageCustomizeOrders/ManageCustomizeOrders.jsx'));
+const ManageReturns = lazy(() => import('./Pages/AdminPanal/ManageReturns/ManageReturns.jsx'));
 import axios from 'axios';
 
 import "./App.css";
@@ -252,7 +255,9 @@ export default function App() {
               userType={userType}
               requiredType="admin"
             >
-              <AdminTab onLogout={handleLogout} />
+              <Suspense fallback={<UserPageLoader />}>
+                <AdminTab onLogout={handleLogout} />
+              </Suspense>
             </ProtectedRoute>
           }
         >
@@ -323,7 +328,11 @@ export default function App() {
           />
           <Route
             path="customize"
-            element={<CustomizePage />}
+            element={
+              <Suspense fallback={<UserPageLoader />}>
+                <CustomizePage />
+              </Suspense>
+            }
           />
           <Route path="cart" element={<CartPage />} />
           <Route path="product/:id" element={<ProductDetail />} />
@@ -417,6 +426,14 @@ function GenderGuard({ genderName, children }) {
   if (!isActive) {
     return (
       <div className="page-disabled-overlay">
+        <SeoHead
+          page={{
+            title: `${genderName} Collection Unavailable`,
+            description: `${genderName} collection is currently unavailable.`,
+            path: `/usertab/${genderName.toLowerCase()}`,
+            robots: { index: false, follow: true },
+          }}
+        />
         <div className="page-disabled-modal">
           <div className="page-disabled-icon">
             <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">

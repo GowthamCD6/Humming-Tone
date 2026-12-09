@@ -6,6 +6,7 @@ import UserFooter from '../../../components/User-Footer-Card/UserFooter';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import AuthModal from '../../../components/AuthModal/AuthModal';
 import { fetchSiteContent, getSiteContent } from '../../../utils/siteContentStore';
+import SeoHead from '../../../seo/SeoHead';
 
 const PremiumCart = ({ onCheckout }) => {
   const navigate = useNavigate();
@@ -170,6 +171,14 @@ const PremiumCart = ({ onCheckout }) => {
 
     return (
       <>
+        <SeoHead
+          page={{
+            title: 'Shopping Cart',
+            description: 'Review your selected apparel items in your Humming Tone shopping bag.',
+            path: '/usertab/cart',
+            robots: { index: false, follow: false },
+          }}
+        />
         <div className="userpanal-cart-page" style={{ maxWidth: '1400px', margin: '0 auto', padding: '2rem' }}>
           <header className="userpanal-cart-header">
             <h1 className="userpanal-cart-page-title">Shopping Cart</h1>
@@ -202,6 +211,14 @@ const PremiumCart = ({ onCheckout }) => {
   /* ================= CART PAGE ================= */
   return (
     <>
+      <SeoHead
+        page={{
+          title: 'Shopping Cart',
+          description: 'Review your selected apparel items in your Humming Tone shopping bag.',
+          path: '/usertab/cart',
+          robots: { index: false, follow: false },
+        }}
+      />
       <div className="userpanal-cart-page" style={{ maxWidth: '1400px', margin: '0 auto', padding: '2rem' }}>
         <header className="userpanal-cart-header">
           <h1 className="userpanal-cart-page-title">Shopping Cart</h1>

@@ -8,6 +8,7 @@ import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import SupportAgentIcon from '@mui/icons-material/SupportAgent';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import './PaymentFailure.css';
+import SeoHead from '../../../seo/SeoHead';
 
 const PaymentFailure = () => {
   const navigate = useNavigate();
@@ -36,6 +37,14 @@ const PaymentFailure = () => {
   if (!failureData) {
     return (
       <div className="ps-page-container">
+        <SeoHead
+          page={{
+            title: 'Payment Status',
+            description: 'Payment status verification.',
+            path: '/usertab/payment-failure',
+            robots: { index: false, follow: false },
+          }}
+        />
         <div className="payment-result">
           <div className="result-header">
             <h1>Verifying Status...</h1>
@@ -75,6 +84,14 @@ const PaymentFailure = () => {
 
   return (
     <div className="ps-page-container">
+      <SeoHead
+        page={{
+          title: 'Payment Unsuccessful',
+          description: 'Your payment could not be completed at this time.',
+          path: '/usertab/payment-failure',
+          robots: { index: false, follow: false },
+        }}
+      />
       <div className="payment-result payment-failure-card">
         {/* Failure Header */}
         <div className="result-header">

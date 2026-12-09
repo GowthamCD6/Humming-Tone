@@ -207,9 +207,9 @@ const UserTab = () => {
     }
     setNotificationOpen(false);
     if (notif.product_id) {
-      navigate(`/usertab/product/${notif.product_id}`);
+      navigate(`/usertab/details/${notif.product_id}`);
     } else if (notif.order_id || notif.type === "order" || notif.type === "order_update") {
-      navigate("/usertab/my-orders");
+      navigate("/usertab/track-order");
     }
   };
 

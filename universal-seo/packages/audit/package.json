@@ -1,0 +1,10 @@
+{
+  "name": "@universal-seo/audit",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./src/index.js",
+  "bin": {
+    "universal-seo-audit": "./src/cli.js"
+  },
+  "license": "MIT"
+}

@@ -5,6 +5,9 @@ import ProductCard from '../../../components/ProductCard/ProductCard';
 import './AllProduct.css';
 import { getSiteContent, fetchSiteContent } from '../../../utils/siteContentStore';
 import { API_BASE_URL, getImageUrl } from '../../../utils/apiConfig';
+import SeoHead from '../../../seo/SeoHead';
+import { webPageSchema, breadcrumbSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
 
 const normalize = (val) => String(val || '').trim().toLowerCase();
 
@@ -217,8 +220,34 @@ const AllProduct = ({ onViewDetails: _onViewDetails = () => {} }) => {
     setSelectedCategory('All Categories');
   };
 
+  const siteUrl = getCanonicalSiteUrl();
+  const pageTitle =
+    selectedGender !== 'All' && selectedGender !== 'All Gender'
+      ? `${selectedGender} Collection${selectedCategory !== 'All Categories' ? ` — ${selectedCategory}` : ''}`
+      : 'All Collections';
+
   return (
     <div className="all-products-collection-page">
+      <SeoHead
+        page={{
+          title: pageTitle,
+          description: `Browse Humming Tone ${pageTitle.toLowerCase()} across contemporary apparel, essentials, and seasonal styles.`,
+          path: '/usertab/all-products',
+          canonical: `${siteUrl}/usertab/all-products`,
+          jsonLd: [
+            webPageSchema({
+              type: 'CollectionPage',
+              name: `${pageTitle} | Humming Tone`,
+              url: `${siteUrl}/usertab/all-products`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: 'Home', url: `${siteUrl}/usertab/home` },
+              { name: 'All Collections', url: `${siteUrl}/usertab/all-products` },
+            ]),
+          ],
+        }}
+      />
       {/* Header Section */}
       <div className="all-products-header">
         <h1 className="all-products-title">Our Collection</h1>

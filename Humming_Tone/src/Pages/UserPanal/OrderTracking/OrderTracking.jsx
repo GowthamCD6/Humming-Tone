@@ -13,6 +13,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import UserFooter from "../../../components/User-Footer-Card/UserFooter";
 import { API_BASE_URL } from "../../../utils/apiConfig";
 import "./OrderTracking.css";
+import SeoHead from "../../../seo/SeoHead";
 
 const TRACKING_STEPS = [
   { key: "confirmed", label: "Order Confirmed", icon: <CheckCircleIcon /> },
@@ -270,6 +271,14 @@ const OrderTracking = () => {
 
   return (
     <>
+      <SeoHead
+        page={{
+          title: "Track Your Order",
+          description: "Track your Humming Tone order status and delivery milestones.",
+          path: "/usertab/track-order",
+          robots: { index: false, follow: true },
+        }}
+      />
       <div className="ot-page">
         {/* Header */}
         <header className="ot-header">

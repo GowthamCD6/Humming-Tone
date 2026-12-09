@@ -4,6 +4,7 @@ import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { GoogleLogin } from '@react-oauth/google';
 import { API_BASE_URL } from '../../utils/apiConfig';
+import SeoHead from '../../seo/SeoHead';
 
 export default function Login({ onSuccess }) {
   // State for input fields — empty by default, user must type credentials
@@ -118,6 +119,14 @@ export default function Login({ onSuccess }) {
 
   return (
     <div className="admin-login-page">
+      <SeoHead
+        page={{
+          title: 'Admin Login',
+          description: 'Administrator sign-in for Humming Tone store management.',
+          path: '/login',
+          robots: { index: false, follow: false },
+        }}
+      />
       <div className="admin-login-card">
         
         {/* Header */}

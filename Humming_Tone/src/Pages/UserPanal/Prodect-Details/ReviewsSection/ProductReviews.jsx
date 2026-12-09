@@ -4,7 +4,7 @@ import { API_BASE_URL } from "../../../../utils/apiConfig";
 import WriteReviewModal from "./WriteReviewModal";
 import "./ProductReviews.css";
 
-const ProductReviews = ({ productId, productName }) => {
+const ProductReviews = ({ productId, productName, onStatsLoaded }) => {
   const [reviews, setReviews] = useState([]);
   const [stats, setStats] = useState({
     totalReviews: 0,
@@ -27,6 +27,9 @@ const ProductReviews = ({ productId, productName }) => {
         setReviews(data.reviews || []);
         if (data.stats) {
           setStats(data.stats);
+          if (typeof onStatsLoaded === "function") {
+            onStatsLoaded(data.stats);
+          }
         }
       }
     } catch (err) {

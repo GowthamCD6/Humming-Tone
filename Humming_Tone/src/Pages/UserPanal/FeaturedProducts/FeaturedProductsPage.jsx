@@ -5,6 +5,9 @@ import ProductCard from '../../../components/ProductCard/ProductCard';
 import { Link } from 'react-router-dom';
 import { API_BASE_URL, getImageUrl } from '../../../utils/apiConfig';
 import axios from 'axios';
+import SeoHead from '../../../seo/SeoHead';
+import { webPageSchema, breadcrumbSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
 import '../HomePage/Home.css';
 import './FeaturedProducts.css';
 
@@ -35,8 +38,29 @@ const FeaturedProductsPage = () => {
     fetchFeaturedProducts();
   }, []);
 
+  const siteUrl = getCanonicalSiteUrl();
+
   return (
     <div className="featured-products-page userpanal-homepage">
+      <SeoHead
+        page={{
+          title: 'Featured Collection',
+          description: 'Explore signature handpicked apparel pieces from Humming Tone curated with precision tailoring.',
+          path: '/usertab/featured-products',
+          jsonLd: [
+            webPageSchema({
+              type: 'CollectionPage',
+              name: 'Featured Collection | Humming Tone',
+              url: `${siteUrl}/usertab/featured-products`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: 'Home', url: `${siteUrl}/usertab/home` },
+              { name: 'Featured Collection', url: `${siteUrl}/usertab/featured-products` },
+            ]),
+          ],
+        }}
+      />
       <div className="featured-page-container">
         <div className="featured-page-header">
           <span className="featured-page-tag">CURATED ATELIER</span>

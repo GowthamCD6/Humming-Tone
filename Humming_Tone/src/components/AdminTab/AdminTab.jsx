@@ -21,6 +21,7 @@ import PaletteIcon from '@mui/icons-material/Palette'
 import AssignmentReturnIcon from '@mui/icons-material/AssignmentReturn'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { SITE_ASSETS } from '../../utils/siteAssets'
+import SeoHead from '../../seo/SeoHead'
 import './AdminTab.css'
 
 const logo = SITE_ASSETS.logo
@@ -120,6 +121,14 @@ export default function AdminTab({ onLogout = () => {} }) {
 
   return (
     <div className="admin-tab-layout">
+      <SeoHead
+        page={{
+          title: 'Admin Console',
+          description: 'Humming Tone internal store management dashboard.',
+          path: '/admin',
+          robots: { index: false, follow: false },
+        }}
+      />
       {/* 1. SIDEBAR */}
       <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
         {/* Mobile Close Button */}

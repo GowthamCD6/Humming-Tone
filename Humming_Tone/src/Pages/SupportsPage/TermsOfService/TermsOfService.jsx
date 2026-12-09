@@ -1,9 +1,32 @@
 import React from "react";
 import UserFooter from "../../../components/User-Footer-Card/UserFooter";
+import SeoHead from "../../../seo/SeoHead";
+import { webPageSchema, breadcrumbSchema } from "../../../seo/core";
+import { getCanonicalSiteUrl } from "../../../seo/seoConfig";
 
 const TermsOfService = () => {
+  const siteUrl = getCanonicalSiteUrl();
+
   return (
     <div className="terms-of-service-page">
+      <SeoHead
+        page={{
+          title: "Terms of Service",
+          description: "Read Humming Tone's Terms of Service covering orders, payments, intellectual property, and store policies.",
+          path: "/usertab/terms_of_service",
+          jsonLd: [
+            webPageSchema({
+              name: "Terms of Service | Humming Tone",
+              url: `${siteUrl}/usertab/terms_of_service`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: "Home", url: `${siteUrl}/usertab/home` },
+              { name: "Terms of Service", url: `${siteUrl}/usertab/terms_of_service` },
+            ]),
+          ],
+        }}
+      />
       {/* Internal CSS Styles */}
       <style>{`
 				/* Shared Policy Styling */

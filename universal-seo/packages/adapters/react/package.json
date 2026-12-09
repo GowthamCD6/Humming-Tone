@@ -1,0 +1,10 @@
+{
+  "name": "@universal-seo/adapter-react",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./src/index.js",
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "license": "MIT"
+}

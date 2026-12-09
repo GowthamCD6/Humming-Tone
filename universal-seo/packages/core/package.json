@@ -1,0 +1,15 @@
+{
+  "name": "@universal-seo/core",
+  "version": "1.0.0",
+  "description": "Framework-agnostic core contracts, URL policy, metadata resolution, canonical rules, JSON-LD builders, sitemap serialization, and audit rules.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/types.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/types.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "license": "MIT"
+}

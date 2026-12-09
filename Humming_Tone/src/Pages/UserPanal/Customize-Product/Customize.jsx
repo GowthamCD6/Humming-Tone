@@ -39,6 +39,9 @@ import TuneIcon from "@mui/icons-material/Tune";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 
 import "./Customize.css";
+import SeoHead from "../../../seo/SeoHead";
+import { webPageSchema, breadcrumbSchema } from "../../../seo/core";
+import { getCanonicalSiteUrl } from "../../../seo/seoConfig";
 
 // 2D Plain T-Shirt Canvas with Admin Uploaded Front & Back Static Image Background
 const PlainTShirt2D = ({
@@ -1275,8 +1278,29 @@ const Customize = () => {
     });
   }, [presetDesigns, motifSearch, selectedCategory]);
 
+  const siteUrl = getCanonicalSiteUrl();
+
   return (
     <div className="customize-studio-wrapper">
+      <SeoHead
+        page={{
+          title: "Custom Apparel Studio",
+          description:
+            "Design your own custom T-shirt online at Humming Tone Studio with tailored fabric, custom prints, text typography, and live 2D preview.",
+          path: "/usertab/customize",
+          jsonLd: [
+            webPageSchema({
+              name: "Custom Plain T-Shirt Studio | Humming Tone",
+              url: `${siteUrl}/usertab/customize`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: "Home", url: `${siteUrl}/usertab/home` },
+              { name: "Custom Apparel Studio", url: `${siteUrl}/usertab/customize` },
+            ]),
+          ],
+        }}
+      />
       {/* Studio Header Banner */}
       <div className="studio-topbar">
         <div className="studio-topbar-inner">

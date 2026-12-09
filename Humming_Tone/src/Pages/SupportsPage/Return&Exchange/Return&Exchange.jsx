@@ -14,22 +14,44 @@ import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+import SeoHead from "../../../seo/SeoHead";
+import { webPageSchema, breadcrumbSchema } from "../../../seo/core";
+import { getCanonicalSiteUrl } from "../../../seo/seoConfig";
 
 const ReturnExchange = () => {
   const navigate = useNavigate();
   const [quickOrderId, setQuickOrderId] = useState("");
   const [activeTab, setActiveTab] = useState("all");
+  const siteUrl = getCanonicalSiteUrl();
 
   const handleTrackOrReturn = (e) => {
     e.preventDefault();
     if (quickOrderId.trim()) {
       localStorage.setItem("ot_order_number", quickOrderId.trim());
     }
-    navigate("/usertab/order_tracking");
+    navigate("/usertab/track-order");
   };
 
   return (
     <div className="support-return-exchange-page">
+      <SeoHead
+        page={{
+          title: "Returns & Exchanges",
+          description: "Review Humming Tone's 7-day return and exchange guidelines, eligibility criteria, and quick order lookup.",
+          path: "/usertab/return_&_exchange",
+          jsonLd: [
+            webPageSchema({
+              name: "Returns & Exchanges | Humming Tone",
+              url: `${siteUrl}/usertab/return_&_exchange`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: "Home", url: `${siteUrl}/usertab/home` },
+              { name: "Returns & Exchanges", url: `${siteUrl}/usertab/return_&_exchange` },
+            ]),
+          ],
+        }}
+      />
       <style>{`
         /* Base Typography & Colors */
         .support-return-exchange-page {

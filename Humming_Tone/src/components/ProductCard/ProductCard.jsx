@@ -16,7 +16,11 @@ export const ProductCard = ({ product, fallbackCategory = 'ATELIER COLLECTION' }
       <div className="luxury-product-image-container">
         <img
           src={imageUrl}
-          alt={product.name}
+          alt={product.name || 'Humming Tone Apparel'}
+          loading="lazy"
+          decoding="async"
+          width={400}
+          height={470}
           className="luxury-product-img"
           onError={(e) => {
             e.target.onerror = null;

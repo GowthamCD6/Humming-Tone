@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { SITE_ASSETS } from "../../../utils/siteAssets";
 import UserFooter from "../../../components/User-Footer-Card/UserFooter";
+import SeoHead from "../../../seo/SeoHead";
+import { productSchema, breadcrumbSchema } from "../../../seo/core";
+import { getCanonicalSiteUrl } from "../../../seo/seoConfig";
 
 const demoImage = SITE_ASSETS.demoProduct;
 import AddToCartModal from "./Product-Buying modal/AddToCartModal";
@@ -9,16 +12,18 @@ import ProductReviews from "./ReviewsSection/ProductReviews";
 import AuthModal from "../../../components/AuthModal/AuthModal";
 import ProductCard from "../../../components/ProductCard/ProductCard";
 import "./Details.css";
-import { useNavigate } from "react-router-dom";
 import { API_BASE_URL, getImageUrl } from "../../../utils/apiConfig";
 import { fetchSiteContent, getSiteContent } from "../../../utils/siteContentStore";
 const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [selectedSize, setSelectedSize] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [reviewStats, setReviewStats] = useState({ totalReviews: 0, averageRating: 0 });
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [gstRate, setGstRate] = useState(() => {
     const cached = getSiteContent();
@@ -209,6 +214,12 @@ const ProductDetailPage = () => {
         );
         const data = await res.json();
 
+        if (!res.ok || !data || !data.id) {
+          setLoadFailed(true);
+          return;
+        }
+
+        setLoadFailed(false);
         setProduct(data);
 
         // Sorting images by display_order
@@ -235,6 +246,7 @@ const ProductDetailPage = () => {
         }
       } catch (err) {
         console.error(err);
+        setLoadFailed(true);
       }
     };
 
@@ -250,9 +262,70 @@ const ProductDetailPage = () => {
     }
   }, [selectedSize, product]);
 
+  const siteUrl = getCanonicalSiteUrl();
+  const isAliasRoute = location.pathname.startsWith('/usertab/product/');
+  const canonicalUrl = `${siteUrl}/usertab/details/${id}`;
+
+  const seoPage = useMemo(() => {
+    if (!product || loadFailed || !product.name) {
+      return {
+        title: loadFailed ? 'Product Not Found' : 'Loading Product',
+        description: 'Explore contemporary apparel and bespoke styles at Humming Tone.',
+        canonical: canonicalUrl,
+        robots: { index: false, follow: true },
+      };
+    }
+
+    const activeVariant = sizes.find((s) => s.size === selectedSize) || sizes[0];
+    const displayPrice = activeVariant?.price ?? product.price;
+    const totalAvailable = sizes.reduce((sum, v) => sum + Number(v.stock_quantity || 0), 0);
+    const primaryImages = productImages.length > 0
+      ? productImages
+      : product.image_path
+      ? [getImageUrl(product.image_path)]
+      : [demoImage];
+
+    return {
+      title: product.name,
+      description:
+        (product.about && String(product.about).trim().slice(0, 155)) ||
+        `Shop ${product.name}${product.brand ? ` by ${product.brand}` : ''} at Humming Tone.`,
+      canonical: canonicalUrl,
+      ogType: 'product',
+      ogImage: primaryImages[0],
+      robots: isAliasRoute
+        ? { index: false, follow: true }
+        : { index: product.is_active !== 0, follow: true },
+      jsonLd: [
+        productSchema({
+          name: product.name,
+          url: canonicalUrl,
+          description: product.about || product.name,
+          sku: product.sku,
+          category: product.category_name || product.subcategory,
+          color: product.color,
+          material: product.material,
+          brand: product.brand || 'Humming Tone',
+          images: primaryImages,
+          price: displayPrice,
+          currency: 'INR',
+          inStock: totalAvailable > 0,
+          reviewCount: reviewStats.totalReviews,
+          ratingValue: reviewStats.averageRating,
+        }),
+        breadcrumbSchema([
+          { name: 'Home', url: `${siteUrl}/usertab/home` },
+          { name: 'All Collections', url: `${siteUrl}/usertab/all-products` },
+          { name: product.name, url: canonicalUrl },
+        ]),
+      ],
+    };
+  }, [product, loadFailed, sizes, selectedSize, productImages, canonicalUrl, isAliasRoute, reviewStats, siteUrl]);
+
   if (!product) {
     return (
       <div className="userpanal-product-details-page">
+        <SeoHead page={seoPage} />
         <div className="container">
           <div className="product-detail-layout">
             <div className="product-gallery-container">
@@ -284,6 +357,7 @@ const ProductDetailPage = () => {
 
   return (
     <div className="userpanal-product-details-page">
+      <SeoHead page={seoPage} />
       <div className="container">
         <div className="product-detail-layout">
           {/* LEFT */}
@@ -293,6 +367,7 @@ const ProductDetailPage = () => {
                 <img
                   src={productImages[activeImageIndex] || demoImage}
                   alt={product.name}
+                  decoding="async"
                 />
               </div>
 
@@ -305,7 +380,12 @@ const ProductDetailPage = () => {
                     }`}
                     onClick={() => setActiveImageIndex(idx)}
                   >
-                    <img src={src} alt="thumb" />
+                    <img
+                      src={src}
+                      alt={`${product.name} view ${idx + 1}`}
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </button>
                 ))}
               </div>
@@ -554,7 +634,11 @@ const ProductDetailPage = () => {
         </div>
 
         {/* ================= CUSTOMER REVIEWS ================= */}
-        <ProductReviews productId={product.id} productName={product.name} />
+        <ProductReviews
+          productId={product.id}
+          productName={product.name}
+          onStatsLoaded={setReviewStats}
+        />
 
         {/* ================= YOU MAY ALSO LIKE ================= */}
         {recommendedProducts.length > 0 && (

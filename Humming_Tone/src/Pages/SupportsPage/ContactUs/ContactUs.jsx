@@ -7,11 +7,51 @@ import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
 import FacebookIcon from '@mui/icons-material/Facebook';
 import InstagramIcon from '@mui/icons-material/Instagram';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import SeoHead from '../../../seo/SeoHead';
+import { webPageSchema, breadcrumbSchema, localBusinessSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
+import { getSiteContent } from '../../../utils/siteContentStore';
 
 // Contact page reuses the premium policy styling for a consistent look.
 const ContactUs = () => {
+	const siteUrl = getCanonicalSiteUrl();
+	const company = getSiteContent()?.footer?.company || {};
+
 	return (
 		<div className="support-contactus-page">
+			<SeoHead
+				page={{
+					title: 'Contact Us',
+					description:
+						'Get in touch with Humming Tone support for order assistance, custom apparel inquiries, and store location details in Tirupur, Tamil Nadu.',
+					path: '/usertab/contact_us',
+					jsonLd: [
+						webPageSchema({
+							type: 'ContactPage',
+							name: 'Contact Us | Humming Tone',
+							url: `${siteUrl}/usertab/contact_us`,
+							websiteUrl: siteUrl,
+						}),
+						localBusinessSchema({
+							name: 'Humming Tone',
+							url: siteUrl,
+							email: company.email || 'fashionandmore.md@gmail.com',
+							telephone: company.phone || '+91 80729 77025',
+							address: {
+								streetAddress: '49, Rayapuram West Street',
+								addressLocality: 'Tirupur',
+								addressRegion: 'Tamil Nadu',
+								postalCode: '641604',
+								addressCountry: 'IN',
+							},
+						}),
+						breadcrumbSchema([
+							{ name: 'Home', url: `${siteUrl}/usertab/home` },
+							{ name: 'Contact Us', url: `${siteUrl}/usertab/contact_us` },
+						]),
+					],
+				}}
+			/>
 			<style>{`
 				/* Base Typography & Colors */
 				.support-contactus-page {

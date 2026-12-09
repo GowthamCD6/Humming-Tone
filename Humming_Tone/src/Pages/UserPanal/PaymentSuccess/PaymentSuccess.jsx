@@ -11,6 +11,7 @@ import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import ShieldCheckIcon from "@mui/icons-material/VerifiedUser";
 import { API_BASE_URL } from "../../../utils/apiConfig";
 import "./PaymentSuccess.css";
+import SeoHead from "../../../seo/SeoHead";
 
 const TruckAnimation = () => {
   const options = {
@@ -127,6 +128,14 @@ const PaymentSuccess = () => {
   if (loading) {
     return (
       <div className="payment-result">
+        <SeoHead
+          page={{
+            title: "Order Confirmation",
+            description: "Order payment confirmation.",
+            path: "/usertab/payment-success",
+            robots: { index: false, follow: false },
+          }}
+        />
         <div className="result-header">
           <span className="result-icon">⏳</span>
           <h1>Verifying Payment...</h1>
@@ -139,6 +148,14 @@ const PaymentSuccess = () => {
 
   return (
     <div className="ps-page-container">
+      <SeoHead
+        page={{
+          title: "Order Placed Successfully",
+          description: "Your Humming Tone order has been placed and verified.",
+          path: "/usertab/payment-success",
+          robots: { index: false, follow: false },
+        }}
+      />
       <div className="payment-result">
         {/* Animated Badge & Header */}
         <div className="result-header">

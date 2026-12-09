@@ -1,9 +1,32 @@
 import React from 'react';
 import UserFooter from "../../../components/User-Footer-Card/UserFooter";
+import SeoHead from "../../../seo/SeoHead";
+import { webPageSchema, breadcrumbSchema } from "../../../seo/core";
+import { getCanonicalSiteUrl } from "../../../seo/seoConfig";
 
 const ShippingInfo = () => {
+  const siteUrl = getCanonicalSiteUrl();
+
   return (
     <div className="support-shipping-info-page">
+      <SeoHead
+        page={{
+          title: 'Shipping Information',
+          description: 'Read Humming Tone shipping timelines, delivery zones across India, dispatch policies, and tracking information.',
+          path: '/usertab/shipping_info',
+          jsonLd: [
+            webPageSchema({
+              name: 'Shipping Information | Humming Tone',
+              url: `${siteUrl}/usertab/shipping_info`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: 'Home', url: `${siteUrl}/usertab/home` },
+              { name: 'Shipping Information', url: `${siteUrl}/usertab/shipping_info` },
+            ]),
+          ],
+        }}
+      />
       {/* Internal CSS Styles */}
       <style>{`
         /* Shipping Info Page Styling - Scoped */

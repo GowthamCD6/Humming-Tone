@@ -15,6 +15,7 @@ import CustomGarmentThumb from "../../../components/CustomGarmentThumb/CustomGar
 import UserFooter from "../../../components/User-Footer-Card/UserFooter";
 import { API_BASE_URL } from "../../../utils/apiConfig";
 import { fetchSiteContent, getSiteContent } from "../../../utils/siteContentStore";
+import SeoHead from "../../../seo/SeoHead";
 
 const CheckOut = ({ onBack }) => {
   const navigate = useNavigate();
@@ -442,6 +443,14 @@ const CheckOut = ({ onBack }) => {
 
   return (
     <>
+      <SeoHead
+        page={{
+          title: "Secure Checkout",
+          description: "Complete your Humming Tone purchase securely.",
+          path: "/usertab/checkout",
+          robots: { index: false, follow: false },
+        }}
+      />
       <div className="userpanal-checkout-page">
         <header className="userpanal-checkout-header">
           <h1 className="userpanal-checkout-page-title">Secure Checkout</h1>

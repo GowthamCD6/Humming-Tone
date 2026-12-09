@@ -6,6 +6,9 @@ import './Children\'s.css';
 import axios from 'axios';
 import { Link, useSearchParams } from 'react-router-dom';
 import { API_BASE_URL, getImageUrl } from '../../../utils/apiConfig';
+import SeoHead from '../../../seo/SeoHead';
+import { webPageSchema, breadcrumbSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
 
 const Children = ({ onViewDetails: _onViewDetails = () => {} }) => {
   const [searchParams] = useSearchParams();
@@ -39,15 +42,38 @@ const Children = ({ onViewDetails: _onViewDetails = () => {} }) => {
     fetchProducts();
   }, [selectedCategory]);
 
+  const siteUrl = getCanonicalSiteUrl();
+  const headingText = selectedCategory ? `Children's ${selectedCategory}` : "Children's Collection";
+
   return (
     <div className="childrens-collection-page">
+      <SeoHead
+        page={{
+          title: headingText,
+          description: `Shop Humming Tone ${headingText} featuring durable, breathable everyday apparel designed for children.`,
+          path: '/usertab/children',
+          canonical: `${siteUrl}/usertab/children`,
+          jsonLd: [
+            webPageSchema({
+              type: 'CollectionPage',
+              name: `${headingText} | Humming Tone`,
+              url: `${siteUrl}/usertab/children`,
+              websiteUrl: siteUrl,
+            }),
+            breadcrumbSchema([
+              { name: 'Home', url: `${siteUrl}/usertab/home` },
+              { name: "Children's Collection", url: `${siteUrl}/usertab/children` },
+            ]),
+          ],
+        }}
+      />
       {/* Products Section - Conditional Rendering */}
       {loading ? (
         <div className="childrens-products-section">
           <div className="childrens-section-intro">
-            <h2 className="childrens-section-heading">
-              {selectedCategory ? `Children's ${selectedCategory}` : "Children's Collection"}
-            </h2>
+            <h1 className="childrens-section-heading">
+              {headingText}
+            </h1>
             <div className="childrens-heading-accent"></div>
           </div>
           <ProductGridSkeleton count={8} />
@@ -55,9 +81,9 @@ const Children = ({ onViewDetails: _onViewDetails = () => {} }) => {
       ) : products.length > 0 ? (
         <div className="childrens-products-section">
           <div className="childrens-section-intro">
-            <h2 className="childrens-section-heading">
-              {selectedCategory ? `Children's ${selectedCategory}` : "Children's Collection"}
-            </h2>
+            <h1 className="childrens-section-heading">
+              {headingText}
+            </h1>
             <div className="childrens-heading-accent"></div>
           </div>
           

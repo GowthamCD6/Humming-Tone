@@ -8,6 +8,10 @@ import './Home.css';
 import axios from 'axios';
 import { Link, useLocation } from 'react-router-dom';
 import { API_BASE_URL, getImageUrl } from '../../../utils/apiConfig';
+import { getSiteContent } from '../../../utils/siteContentStore';
+import SeoHead from '../../../seo/SeoHead';
+import { organizationSchema, websiteSchema, webPageSchema } from '../../../seo/core';
+import { getCanonicalSiteUrl } from '../../../seo/seoConfig';
 
 const homeImage = SITE_ASSETS.homeHero;
 const craftsmanshipImage = SITE_ASSETS.craftsmanship;
@@ -66,8 +70,50 @@ const Home = ({ onViewDetails: _onViewDetails = () => {} }) => {
     fetchNewArrivals();
   }, []);
 
+  const siteUrl = getCanonicalSiteUrl();
+  const siteData = getSiteContent();
+  const company = siteData?.footer?.company || {};
+  const socialLinks = Object.values(siteData?.footer?.social || {}).filter(
+    (u) => typeof u === 'string' && /^https?:\/\//i.test(u)
+  );
+  const homeJsonLd = [
+    organizationSchema({
+      name: siteData?.footer?.brandName || 'Humming Tone',
+      url: siteUrl,
+      logo: SITE_ASSETS.logo,
+      email: company.email || undefined,
+      telephone: company.phone || undefined,
+      sameAs: socialLinks,
+    }),
+    websiteSchema({
+      name: 'Humming Tone',
+      url: siteUrl,
+      description:
+        "Explore Humming Tone's curated apparel collections for Men, Women, Children, Baby, Sports, and bespoke Custom Apparel.",
+    }),
+    webPageSchema({
+      name: 'Humming Tone | Contemporary Apparel & Bespoke Atelier',
+      url: `${siteUrl}/usertab/home`,
+      websiteUrl: siteUrl,
+      description:
+        'Discover Humming Tone curated collections for Men, Women, Children, Baby, Sports, and custom-designed apparel.',
+    }),
+  ];
+
   return (
     <main className="userpanal-homepage home-static-page">
+      <SeoHead
+        page={{
+          title: 'Humming Tone | Contemporary Apparel & Bespoke Atelier',
+          rawTitle: true,
+          description:
+            'Discover Humming Tone curated apparel for Men, Women, Children, Baby, Sports, and our interactive Custom Apparel Studio.',
+          path: '/usertab/home',
+          ogType: 'website',
+          ogImage: SITE_ASSETS.homeHero,
+          jsonLd: homeJsonLd,
+        }}
+      />
       {/* Hero Section */}
       <section className="hero-banner">
         <div className="hero-visual" style={{ backgroundImage: `url(${homeImage})` }}>

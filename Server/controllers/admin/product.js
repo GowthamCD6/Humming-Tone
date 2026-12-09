@@ -1,6 +1,7 @@
 const db = require("../../config/db");
 const createError = require("http-errors");
 const { uploadStreamToCloudinary } = require("../../config/cloudinary");
+const { notifyProductChanged } = require("../../utils/indexNow");
 
 // --- ADD PRODUCT ---
 exports.add_product = async (req, res, next) => {
@@ -148,6 +149,7 @@ exports.add_product = async (req, res, next) => {
                                 );
 
                                 connection.release();
+                                notifyProductChanged(product_id);
                                 res.status(201).json({
                                     success: true,
                                     message: "Product added!"
@@ -479,6 +481,7 @@ exports.update_product = async (req, res, next) => {
                         connection.commit(err => {
                             if (err) return rollback(err);
                             connection.release();
+                            notifyProductChanged(id);
                             res.json({
                                 success: true,
                                 message: "Product updated successfully!"
@@ -543,11 +546,15 @@ exports.delete_product = (req, res, next) => {
         if (error) {
             return next(error);
         }
+        if (result.affectedRows > 0) {
+            notifyProductChanged(id);
+        }
         
         if (result.affectedRows === 0) {
             return res.status(404).json({ success: false, message: "Product not found" });
         }
         
+        notifyProductChanged(id);
         res.json({
             success: true,
             message: "Product moved to deleted products"
@@ -568,6 +575,9 @@ exports.restore_product = (req, res, next) => {
     db.query(updateSql, [id], (error, result) => {
         if (error) {
             return next(error);
+        }
+        if (result.affectedRows > 0) {
+            notifyProductChanged(id);
         }
         
         if (result.affectedRows === 0) {
