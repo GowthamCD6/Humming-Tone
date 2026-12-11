@@ -220,7 +220,7 @@ export default function ManageReturns() {
             <DoneAllIcon />
           </div>
           <div>
-            <span className="mr-stat-label">Completed / Refunded</span>
+            <span className="mr-stat-label">Completed</span>
             <h3 className="mr-stat-val" style={{ color: '#16a34a' }}>{stats.completed}</h3>
           </div>
         </div>
