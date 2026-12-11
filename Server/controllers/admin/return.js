@@ -27,16 +27,19 @@ exports.get_return_requests = async (req, res, next) => {
         o.order_status,
         o.payment_status,
         o.total_amount,
-        p.product_name,
-        p.product_images,
-        p.product_price,
-        oi.product_size,
-        oi.product_color,
-        oi.quantity as ordered_quantity
+        COALESCE(p.name, oi.product_name) AS product_name,
+        COALESCE(
+          p.image_path,
+          (SELECT pi.image_path FROM product_images pi WHERE pi.product_id = oi.product_id ORDER BY pi.is_primary DESC, pi.id ASC LIMIT 1)
+        ) AS product_images,
+        oi.product_price AS product_price,
+        oi.size AS product_size,
+        oi.color AS product_color,
+        oi.quantity AS ordered_quantity
       FROM return_requests rr
       LEFT JOIN orders o ON o.id = rr.order_id
       LEFT JOIN order_items oi ON oi.id = rr.order_item_id
-      LEFT JOIN products p ON p.id = rr.product_id OR p.id = oi.product_id
+      LEFT JOIN products p ON p.id = COALESCE(rr.product_id, oi.product_id)
     `;
     const params = [];
     if (statusFilter && statusFilter !== 'all') {

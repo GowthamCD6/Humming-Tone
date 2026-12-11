@@ -857,8 +857,15 @@ exports.track_order = async (req, res, next) => {
 
     // Fetch order items
     const [items] = await db.promise().query(
-      `SELECT oi.product_name, oi.product_price, oi.quantity, oi.size, oi.color, oi.custom_details
+      `SELECT oi.id, oi.product_id, oi.product_name, oi.product_price, oi.quantity, oi.size, oi.color, oi.custom_details
        FROM order_items oi WHERE oi.order_id = ?`,
+      [order.id]
+    );
+
+    // Fetch existing return requests for this order
+    const [returnRequests] = await db.promise().query(
+      `SELECT id, order_item_id, product_id, return_quantity, return_reason, return_description, return_status, refund_amount, created_at
+       FROM return_requests WHERE order_id = ? ORDER BY created_at DESC`,
       [order.id]
     );
 
@@ -884,9 +891,14 @@ exports.track_order = async (req, res, next) => {
         total: order.total_amount,
         payment_status: order.payment_status,
         payment_verified: order.payment_verified,
+        return_requests: returnRequests || [],
         items: items.map(item => ({
+          id: item.id,
+          product_id: item.product_id,
           name: item.product_name,
+          product_name: item.product_name,
           price: item.product_price,
+          product_price: item.product_price,
           quantity: item.quantity,
           size: item.size,
           color: item.color,

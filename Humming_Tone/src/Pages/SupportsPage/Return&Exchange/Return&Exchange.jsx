@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import UserFooter from "../../../components/User-Footer-Card/UserFooter";
 import AssignmentReturnOutlinedIcon from "@mui/icons-material/AssignmentReturnOutlined";
@@ -9,35 +9,346 @@ import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutli
 import HighlightOffOutlinedIcon from "@mui/icons-material/HighlightOffOutlined";
 import HelpOutlineOutlinedIcon from "@mui/icons-material/HelpOutlineOutlined";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
-import PhoneInTalkOutlinedIcon from "@mui/icons-material/PhoneInTalkOutlined";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
-import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
+import SearchIcon from "@mui/icons-material/Search";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+import HistoryIcon from "@mui/icons-material/History";
 import SeoHead from "../../../seo/SeoHead";
 import { webPageSchema, breadcrumbSchema } from "../../../seo/core";
-import { getCanonicalSiteUrl } from "../../../seo/seoConfig";
+import { getCanonicalSiteUrl, DEFAULT_STORE_INFO } from "../../../seo/seoConfig";
+import { API_BASE_URL } from "../../../utils/apiConfig";
+import { getSiteContent, fetchSiteContent } from "../../../utils/siteContentStore";
+import "./Return&Exchange.css";
+
+const REPLACEMENT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+
+function formatCurrency(val) {
+  return `₹${Number(val || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return "—";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function buildWhatsappUrl(phoneStr, message) {
+  const digits = String(phoneStr || "").replace(/[^\d]/g, "");
+  const formatted = digits.length === 10 ? `91${digits}` : digits || "919943724656";
+  return `https://wa.me/${formatted}?text=${encodeURIComponent(message)}`;
+}
 
 const ReturnExchange = () => {
   const navigate = useNavigate();
-  const [quickOrderId, setQuickOrderId] = useState("");
-  const [activeTab, setActiveTab] = useState("all");
   const siteUrl = getCanonicalSiteUrl();
 
-  const handleTrackOrReturn = (e) => {
-    e.preventDefault();
-    if (quickOrderId.trim()) {
-      localStorage.setItem("ot_order_number", quickOrderId.trim());
+  const [siteData, setSiteData] = useState(() => getSiteContent());
+  const [customerUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("customerUser")) || null;
+    } catch {
+      return null;
     }
-    navigate("/usertab/track-order");
+  });
+
+  // Portal mode & policy filter tabs
+  const [portalMode, setPortalMode] = useState("request"); // "request" | "status"
+  const [activePolicyTab, setActivePolicyTab] = useState("all");
+
+  // Customer order & return history
+  const [customerOrders, setCustomerOrders] = useState([]);
+  const [returnHistory, setReturnHistory] = useState([]);
+
+  // Lookup state
+  const [lookupOrderNo, setLookupOrderNo] = useState(() => localStorage.getItem("ot_order_number") || "");
+  const [lookupContact, setLookupContact] = useState(() => customerUser?.email || localStorage.getItem("ot_contact_value") || "");
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupError, setLookupError] = useState("");
+  const [activeOrder, setActiveOrder] = useState(null);
+
+  // Return / Exchange Request Form state
+  const [serviceType, setServiceType] = useState("Return"); // "Return" | "Exchange"
+  const [selectedItemId, setSelectedItemId] = useState("");
+  const [returnQty, setReturnQty] = useState(1);
+  const [exchangeSize, setExchangeSize] = useState("M");
+  const [returnReason, setReturnReason] = useState("Size & Fit Issue");
+  const [returnNotes, setReturnNotes] = useState("");
+  const [submitLoading, setSubmitLoading] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState("");
+  const [submitError, setSubmitError] = useState("");
+
+  // Return status ID lookup state
+  const [trackReturnId, setTrackReturnId] = useState("");
+  const [trackedReturn, setTrackedReturn] = useState(null);
+  const [trackReturnError, setTrackReturnError] = useState("");
+  const [trackReturnLoading, setTrackReturnLoading] = useState(false);
+
+  // Load dynamic company email/phone
+  useEffect(() => {
+    fetchSiteContent().then((data) => {
+      if (data) setSiteData(data);
+    }).catch(() => {});
+  }, []);
+
+  const supportEmail = siteData?.footer?.company?.email || DEFAULT_STORE_INFO.email;
+  const supportPhone = siteData?.footer?.company?.phone || DEFAULT_STORE_INFO.phone;
+  const whatsappHref = buildWhatsappUrl(
+    supportPhone,
+    "Hello Humming Tone, I need assistance with a Return or Exchange."
+  );
+
+  // Load return request history for logged-in customer or given contact
+  const loadReturnHistory = useCallback(async (contactOverride = "") => {
+    const emailCandidate = contactOverride.includes("@")
+      ? contactOverride.trim()
+      : customerUser?.email || "";
+    const phoneCandidate =
+      !emailCandidate && contactOverride ? contactOverride.trim() : customerUser?.phone || "";
+    const token = localStorage.getItem("userToken");
+
+    if (!token && !emailCandidate && !phoneCandidate) return;
+
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE_URL}/user/my_return_requests`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          email: emailCandidate || undefined,
+          phone: phoneCandidate || undefined,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.returns)) {
+          setReturnHistory(data.returns);
+        }
+      }
+    } catch (err) {
+      console.warn("Could not load return history:", err.message);
+    }
+  }, [customerUser?.email, customerUser?.phone]);
+
+  useEffect(() => {
+    loadReturnHistory();
+
+    const loadMyOrders = async () => {
+      if (!customerUser?.email && !customerUser?.id) return;
+      try {
+        const token = localStorage.getItem("userToken");
+        const headers = { "Content-Type": "application/json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        const res = await fetch(`${API_BASE_URL}/user/my_orders`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            email: customerUser.email,
+            user_id: customerUser.id || undefined,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.success && Array.isArray(data.orders)) {
+            setCustomerOrders(data.orders);
+          }
+        }
+      } catch (err) {
+        console.warn("Could not load customer orders:", err.message);
+      }
+    };
+    loadMyOrders();
+  }, [customerUser?.email, customerUser?.id, loadReturnHistory]);
+
+  const fetchOrderDetails = async (orderNum, contactVal) => {
+    const cleanNum = String(orderNum || "").trim();
+    const cleanContact = String(contactVal || "").trim();
+    if (!cleanNum) {
+      setLookupError("Please enter your Order ID (for example: ORD-...).");
+      return;
+    }
+
+    setLookupLoading(true);
+    setLookupError("");
+    setSubmitSuccess("");
+    setSubmitError("");
+
+    try {
+      const payload = { order_number: cleanNum };
+      if (cleanContact.includes("@")) {
+        payload.email = cleanContact;
+      } else if (cleanContact) {
+        payload.phone = cleanContact;
+      }
+
+      const res = await fetch(`${API_BASE_URL}/user/track_order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success || !data.order) {
+        setActiveOrder(null);
+        setLookupError(data.message || "Order not found. Check your Order ID and email/phone.");
+        return;
+      }
+
+      setActiveOrder(data.order);
+      if (Array.isArray(data.order.items) && data.order.items.length > 0) {
+        setSelectedItemId(String(data.order.items[0].id || ""));
+        setReturnQty(1);
+      }
+      loadReturnHistory(cleanContact);
+    } catch (err) {
+      console.error("Order lookup error:", err);
+      setLookupError("Unable to reach server. Please try again.");
+    } finally {
+      setLookupLoading(false);
+    }
   };
+
+  const handleOrderLookupSubmit = (e) => {
+    e.preventDefault();
+    fetchOrderDetails(lookupOrderNo, lookupContact);
+  };
+
+  const selectedOrderItem =
+    activeOrder?.items?.find((it) => String(it.id) === String(selectedItemId)) ||
+    activeOrder?.items?.[0] ||
+    null;
+
+  const existingItemReturn =
+    selectedOrderItem && activeOrder?.return_requests
+      ? activeOrder.return_requests.find(
+          (r) =>
+            String(r.order_item_id) === String(selectedOrderItem.id) &&
+            !["rejected", "cancelled"].includes(String(r.return_status).toLowerCase())
+        )
+      : null;
+
+  const handleSubmitReturnRequest = async (e) => {
+    e.preventDefault();
+    if (!activeOrder) return;
+
+    setSubmitLoading(true);
+    setSubmitSuccess("");
+    setSubmitError("");
+
+    try {
+      const token = localStorage.getItem("userToken");
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const payload = {
+        order_id: activeOrder.id,
+        order_number: activeOrder.order_number,
+        order_item_id: selectedOrderItem?.id || undefined,
+        product_id: selectedOrderItem?.product_id || undefined,
+        return_quantity: returnQty,
+        return_type: serviceType,
+        exchange_size: serviceType === "Exchange" ? exchangeSize : undefined,
+        return_reason: returnReason,
+        return_description:
+          returnNotes.trim() ||
+          `${serviceType} requested for ${selectedOrderItem?.product_name || activeOrder.order_number}`,
+        email:
+          (lookupContact.includes("@") ? lookupContact.trim() : "") ||
+          customerUser?.email ||
+          activeOrder.customer_email,
+        phone:
+          (!lookupContact.includes("@") && lookupContact.trim() ? lookupContact.trim() : "") ||
+          customerUser?.phone ||
+          activeOrder.customer_phone,
+      };
+
+      const res = await fetch(`${API_BASE_URL}/user/return_request`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setSubmitError(data.error?.message || data.message || "Could not submit your request.");
+        return;
+      }
+
+      setSubmitSuccess(
+        data.message ||
+          `Request #${data.return_id} submitted successfully! Our concierge will verify & schedule pickup.`
+      );
+      setReturnNotes("");
+      await fetchOrderDetails(activeOrder.order_number, lookupContact || activeOrder.customer_email);
+      await loadReturnHistory(lookupContact || activeOrder.customer_email);
+    } catch (err) {
+      console.error("Return submission error:", err);
+      setSubmitError("Network error while submitting request. Please try again.");
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
+
+  const handleTrackReturnStatus = async (e) => {
+    e.preventDefault();
+    const cleanId = trackReturnId.replace(/[^0-9]/g, "");
+    if (!cleanId) {
+      setTrackReturnError("Enter a numeric Return Request ID (e.g. 12).");
+      return;
+    }
+
+    setTrackReturnLoading(true);
+    setTrackReturnError("");
+    setTrackedReturn(null);
+
+    try {
+      const token = localStorage.getItem("userToken");
+      const headers = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const params = new URLSearchParams();
+      if (lookupContact.includes("@")) {
+        params.append("email", lookupContact.trim());
+      } else if (lookupContact.trim()) {
+        params.append("phone", lookupContact.trim());
+      } else if (customerUser?.email) {
+        params.append("email", customerUser.email);
+      }
+
+      const qs = params.toString() ? `?${params.toString()}` : "";
+      const res = await fetch(`${API_BASE_URL}/user/get_return_request_status/${cleanId}${qs}`, {
+        headers,
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success || !data.return_request) {
+        setTrackReturnError(
+          data.error?.message || data.message || "Return request not found or unauthorized."
+        );
+        return;
+      }
+
+      setTrackedReturn(data.return_request);
+    } catch (err) {
+      console.error("Return status check failed:", err);
+      setTrackReturnError("Unable to fetch return request status.");
+    } finally {
+      setTrackReturnLoading(false);
+    }
+  };
+
+  const showPolicyCard = (key) => activePolicyTab === "all" || activePolicyTab === key;
 
   return (
     <div className="support-return-exchange-page">
       <SeoHead
         page={{
           title: "Returns & Exchanges",
-          description: "Review Humming Tone's 7-day return and exchange guidelines, eligibility criteria, and quick order lookup.",
+          description:
+            "Submit a 7-day return or size exchange, track pickup status live, and review Humming Tone's refund policies.",
           path: "/usertab/return_&_exchange",
           jsonLd: [
             webPageSchema({
@@ -52,880 +363,18 @@ const ReturnExchange = () => {
           ],
         }}
       />
-      <style>{`
-        /* Base Typography & Colors */
-        .support-return-exchange-page {
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-          color: #333;
-          line-height: 1.6;
-          background: linear-gradient(180deg, #fafafa 0%, #f4f6f9 45%, #ffffff 100%);
-        }
-
-        /* Animations */
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-
-        @keyframes fadeInUp {
-          from { opacity: 0; transform: translateY(30px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes slideInFromLeft {
-          from { opacity: 0; transform: translateX(-40px); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-
-        @keyframes scaleIn {
-          from { opacity: 0; transform: scale(0.95); }
-          to { opacity: 1; transform: scale(1); }
-        }
-
-        /* Hero Section */
-        .support-return-hero {
-          background: linear-gradient(135deg, rgba(0,0,0,0.80) 0%, rgba(15,23,42,0.65) 50%, rgba(0,0,0,0.84) 100%), 
-                      url('https://images.unsplash.com/photo-1556740738-b6a63e27c4df?ixlib=rb-4.0.3&auto=format&fit=crop&w=1950&q=80');
-          background-size: cover;
-          background-position: center;
-          background-repeat: no-repeat;
-          background-attachment: fixed;
-          width: 100%;
-          max-width: 1340px;
-          margin: 0 auto;
-          min-height: 620px;
-          height: clamp(500px, 62vh, 700px);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-sizing: border-box;
-          color: white;
-          padding: 7rem 2rem 5rem;
-          text-align: center;
-          position: relative;
-          overflow: hidden;
-          animation: fadeIn 0.8s ease-out;
-        }
-
-        .support-return-hero::before {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background:
-            radial-gradient(circle at 12% 10%, rgba(255,255,255,0.12), transparent 55%),
-            radial-gradient(circle at 88% 90%, rgba(255,255,255,0.10), transparent 55%);
-          pointer-events: none;
-        }
-
-        .support-return-hero-content {
-          max-width: 780px;
-          margin: 0 auto;
-          position: relative;
-          padding: 0 1.5rem;
-        }
-
-        .support-return-hero-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 6px 16px;
-          background: rgba(255, 255, 255, 0.12);
-          border: 1px solid rgba(255, 255, 255, 0.25);
-          backdrop-filter: blur(8px);
-          border-radius: 30px;
-          font-size: 0.85rem;
-          font-weight: 500;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          margin-bottom: 1.25rem;
-          color: #f3f4f6;
-          animation: fadeInUp 0.7s ease-out 0.2s both;
-        }
-
-        .support-return-hero h1 {
-          font-size: 3.5rem;
-          margin-bottom: 1.2rem;
-          font-weight: 300;
-          letter-spacing: -0.02em;
-          text-shadow: 0 4px 20px rgba(0,0,0,0.35);
-          animation: slideInFromLeft 0.8s ease-out 0.3s both;
-        }
-
-        .support-return-hero p {
-          font-size: 1.25rem;
-          opacity: 0.95;
-          max-width: 680px;
-          margin: 0 auto;
-          font-weight: 300;
-          line-height: 1.7;
-          animation: fadeInUp 0.8s ease-out 0.5s both;
-        }
-
-        /* Main Content */
-        .support-return-main {
-          padding: 5rem 0;
-          background: #fafafa;
-          display: flex;
-          justify-content: center;
-        }
-
-        .support-return-container {
-          width: 100%;
-          max-width: 1120px;
-          padding: 0 1.5rem;
-          box-sizing: border-box;
-          animation: scaleIn 0.6s ease-out 0.2s both;
-        }
-
-        /* 3-Step Process Grid */
-        .support-process-section {
-          margin-bottom: 4rem;
-        }
-
-        .support-section-header {
-          text-align: center;
-          margin-bottom: 2.8rem;
-        }
-
-        .support-section-tag {
-          display: inline-block;
-          font-size: 0.82rem;
-          font-weight: 600;
-          text-transform: uppercase;
-          letter-spacing: 0.12em;
-          color: #6366f1;
-          margin-bottom: 0.5rem;
-        }
-
-        .support-section-title {
-          font-size: 2.3rem;
-          font-weight: 400;
-          color: #111827;
-          margin: 0 0 0.75rem;
-          letter-spacing: -0.01em;
-        }
-
-        .support-section-desc {
-          font-size: 1.1rem;
-          color: #64748b;
-          max-width: 620px;
-          margin: 0 auto;
-        }
-
-        .support-process-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 1.8rem;
-        }
-
-        .support-process-card {
-          background: #ffffff;
-          border-radius: 16px;
-          padding: 2.2rem 1.8rem;
-          box-shadow: 0 10px 30px rgba(15,23,42,0.06);
-          border: 1px solid rgba(15,23,42,0.06);
-          position: relative;
-          transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-          display: flex;
-          flex-direction: column;
-        }
-
-        .support-process-card:hover {
-          transform: translateY(-6px);
-          box-shadow: 0 20px 45px rgba(15,23,42,0.12);
-          border-color: rgba(99,102,241,0.25);
-        }
-
-        .support-process-step-num {
-          position: absolute;
-          top: 1.5rem;
-          right: 1.8rem;
-          font-size: 2rem;
-          font-weight: 700;
-          color: #f1f5f9;
-          user-select: none;
-          line-height: 1;
-        }
-
-        .support-process-icon-box {
-          width: 52px;
-          height: 52px;
-          border-radius: 12px;
-          background: linear-gradient(135deg, #111827, #1f2937);
-          color: #fff;
-          display: grid;
-          place-items: center;
-          margin-bottom: 1.4rem;
-          transition: transform 0.3s ease;
-        }
-
-        .support-process-card:hover .support-process-icon-box {
-          transform: scale(1.08);
-          background: linear-gradient(135deg, #1e1b4b, #312e81);
-        }
-
-        .support-process-card h3 {
-          font-size: 1.25rem;
-          color: #111827;
-          margin: 0 0 0.6rem;
-          font-weight: 500;
-        }
-
-        .support-process-card p {
-          font-size: 0.96rem;
-          color: #64748b;
-          line-height: 1.65;
-          margin: 0;
-        }
-
-        /* Quick Action Bar / Order Finder */
-        .support-quick-action-card {
-          background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #111827 100%);
-          border-radius: 20px;
-          padding: 3rem;
-          color: white;
-          margin-bottom: 4.5rem;
-          box-shadow: 0 20px 50px rgba(15,23,42,0.22);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 2.5rem;
-          position: relative;
-          overflow: hidden;
-        }
-
-        .support-quick-action-card::before {
-          content: '';
-          position: absolute;
-          width: 320px;
-          height: 320px;
-          background: radial-gradient(circle, rgba(99,102,241,0.25) 0%, transparent 70%);
-          top: -100px;
-          right: -50px;
-          pointer-events: none;
-        }
-
-        .support-quick-action-info {
-          max-width: 520px;
-          position: relative;
-          z-index: 1;
-        }
-
-        .support-quick-action-info h3 {
-          font-size: 1.85rem;
-          margin: 0 0 0.8rem;
-          font-weight: 400;
-          letter-spacing: -0.01em;
-        }
-
-        .support-quick-action-info p {
-          font-size: 1.05rem;
-          color: #cbd5e1;
-          margin: 0 0 1.25rem;
-          line-height: 1.6;
-        }
-
-        .support-quick-action-badges {
-          display: flex;
-          gap: 1rem;
-          flex-wrap: wrap;
-        }
-
-        .support-quick-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 0.85rem;
-          color: #a5b4fc;
-          background: rgba(255,255,255,0.06);
-          padding: 4px 12px;
-          border-radius: 20px;
-          border: 1px solid rgba(255,255,255,0.1);
-        }
-
-        .support-quick-form {
-          display: flex;
-          flex-direction: column;
-          gap: 0.85rem;
-          min-width: 320px;
-          position: relative;
-          z-index: 1;
-        }
-
-        .support-quick-input-group {
-          display: flex;
-          background: #ffffff;
-          border-radius: 12px;
-          padding: 4px;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-        }
-
-        .support-quick-input {
-          flex: 1;
-          border: none;
-          outline: none;
-          padding: 0.8rem 1.2rem;
-          font-size: 0.95rem;
-          border-radius: 10px;
-          color: #111827;
-        }
-
-        .support-quick-btn {
-          background: #111827;
-          color: #fff;
-          border: none;
-          border-radius: 10px;
-          padding: 0 1.5rem;
-          font-size: 0.95rem;
-          font-weight: 500;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          transition: background 0.2s ease, transform 0.2s ease;
-        }
-
-        .support-quick-btn:hover {
-          background: #4f46e5;
-          transform: scale(1.02);
-        }
-
-        .support-quick-whatsapp-btn {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          background: rgba(37, 211, 102, 0.15);
-          color: #4ade80;
-          border: 1px solid rgba(37, 211, 102, 0.3);
-          border-radius: 10px;
-          padding: 0.75rem 1.2rem;
-          font-size: 0.92rem;
-          font-weight: 500;
-          text-decoration: none;
-          transition: background 0.2s ease, border-color 0.2s ease;
-        }
-
-        .support-quick-whatsapp-btn:hover {
-          background: rgba(37, 211, 102, 0.25);
-          border-color: #25D366;
-          color: #86efac;
-        }
-
-        /* Pillars 4-Card Grid */
-        .support-pillars-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 1.5rem;
-          margin-bottom: 4.5rem;
-        }
-
-        .support-pillar-card {
-          background: #ffffff;
-          border-radius: 14px;
-          padding: 1.8rem 1.4rem;
-          box-shadow: 0 8px 25px rgba(15,23,42,0.05);
-          border: 1px solid rgba(15,23,42,0.06);
-          text-align: center;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .support-pillar-card:hover {
-          transform: translateY(-5px);
-          box-shadow: 0 16px 36px rgba(15,23,42,0.1);
-        }
-
-        .support-pillar-icon {
-          width: 46px;
-          height: 46px;
-          border-radius: 50%;
-          background: #f8fafc;
-          color: #111827;
-          display: grid;
-          place-items: center;
-          margin-bottom: 1rem;
-          border: 1px solid #e2e8f0;
-          transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
-        }
-
-        .support-pillar-card:hover .support-pillar-icon {
-          background: #111827;
-          color: #ffffff;
-          transform: scale(1.1);
-        }
-
-        .support-pillar-title {
-          font-size: 1.05rem;
-          font-weight: 600;
-          color: #1e293b;
-          margin: 0 0 0.4rem;
-        }
-
-        .support-pillar-desc {
-          font-size: 0.88rem;
-          color: #64748b;
-          line-height: 1.55;
-          margin: 0;
-        }
-
-        /* Comparison Section (Eligible vs Ineligible) */
-        .support-eligibility-section {
-          margin-bottom: 4.5rem;
-        }
-
-        .support-eligibility-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 2rem;
-        }
-
-        .support-eligibility-card {
-          background: #ffffff;
-          border-radius: 16px;
-          padding: 2.2rem;
-          box-shadow: 0 12px 34px rgba(15,23,42,0.06);
-          border: 1px solid rgba(15,23,42,0.06);
-          position: relative;
-          overflow: hidden;
-        }
-
-        .support-eligibility-card.valid {
-          border-top: 4px solid #10b981;
-        }
-
-        .support-eligibility-card.invalid {
-          border-top: 4px solid #ef4444;
-        }
-
-        .support-eligibility-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 1.5rem;
-          padding-bottom: 1rem;
-          border-bottom: 1px solid #f1f5f9;
-        }
-
-        .support-eligibility-header-icon {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          display: grid;
-          place-items: center;
-        }
-
-        .support-eligibility-card.valid .support-eligibility-header-icon {
-          background: #ecfdf5;
-          color: #059669;
-        }
-
-        .support-eligibility-card.invalid .support-eligibility-header-icon {
-          background: #fef2f2;
-          color: #dc2626;
-        }
-
-        .support-eligibility-header h3 {
-          font-size: 1.25rem;
-          font-weight: 500;
-          color: #1e293b;
-          margin: 0;
-        }
-
-        .support-eligibility-list {
-          list-style: none;
-          padding: 0;
-          margin: 0;
-          display: flex;
-          flex-direction: column;
-          gap: 1rem;
-        }
-
-        .support-eligibility-item {
-          display: flex;
-          align-items: flex-start;
-          gap: 10px;
-          font-size: 0.95rem;
-          color: #475569;
-          line-height: 1.55;
-        }
-
-        .support-eligibility-item svg {
-          font-size: 1.15rem;
-          margin-top: 2px;
-          flex-shrink: 0;
-        }
-
-        .support-eligibility-card.valid .support-eligibility-item svg {
-          color: #10b981;
-        }
-
-        .support-eligibility-card.invalid .support-eligibility-item svg {
-          color: #ef4444;
-        }
-
-        /* Detailed Policy Sections (Accordion / Glass Cards) */
-        .support-policy-breakdown {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 2rem;
-          margin-bottom: 4.5rem;
-        }
-
-        .support-policy-card {
-          background: #ffffff;
-          border-radius: 14px;
-          padding: 2.2rem;
-          box-shadow: 0 10px 30px rgba(15,23,42,0.06);
-          border: 1px solid rgba(15,23,42,0.06);
-          transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .support-policy-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 16px 40px rgba(15,23,42,0.1);
-        }
-
-        .support-policy-card-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 1.25rem;
-        }
-
-        .support-policy-card-icon {
-          width: 42px;
-          height: 42px;
-          border-radius: 10px;
-          background: #f1f5f9;
-          color: #1e293b;
-          display: grid;
-          place-items: center;
-          font-size: 1.2rem;
-        }
-
-        .support-policy-card h3 {
-          font-size: 1.25rem;
-          color: #0f172a;
-          margin: 0;
-          font-weight: 500;
-        }
-
-        .support-policy-card p {
-          color: #555;
-          font-size: 0.98rem;
-          line-height: 1.7;
-          margin: 0 0 1rem;
-        }
-
-        .support-policy-table {
-          width: 100%;
-          border-collapse: collapse;
-          margin-top: 1rem;
-          font-size: 0.9rem;
-        }
-
-        .support-policy-table th,
-        .support-policy-table td {
-          padding: 0.65rem 0.85rem;
-          text-align: left;
-          border-bottom: 1px solid #f1f5f9;
-        }
-
-        .support-policy-table th {
-          background: #f8fafc;
-          color: #475569;
-          font-weight: 600;
-        }
-
-        .support-policy-table td {
-          color: #64748b;
-        }
-
-        /* FAQ Section */
-        .support-faq-section {
-          margin-bottom: 4.5rem;
-        }
-
-        .support-faq-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 1.8rem;
-        }
-
-        .support-faq-card {
-          background: #ffffff;
-          border-radius: 14px;
-          padding: 1.8rem;
-          box-shadow: 0 10px 30px rgba(15,23,42,0.05);
-          border-left: 4px solid #111827;
-          border: 1px solid rgba(15,23,42,0.06);
-          border-left-width: 4px;
-          border-left-color: #111827;
-          transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .support-faq-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 16px 36px rgba(15,23,42,0.1);
-        }
-
-        .support-faq-question {
-          font-size: 1.12rem;
-          font-weight: 500;
-          color: #111827;
-          margin: 0 0 0.65rem;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .support-faq-answer {
-          font-size: 0.96rem;
-          color: #64748b;
-          line-height: 1.65;
-          margin: 0;
-        }
-
-        /* Concierge Contact Box */
-        .support-concierge-banner {
-          background: #ffffff;
-          border-radius: 18px;
-          padding: 3rem 2.5rem;
-          box-shadow: 0 15px 45px rgba(15,23,42,0.08);
-          border: 1px solid rgba(15,23,42,0.08);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 2rem;
-          margin-bottom: 3.5rem;
-        }
-
-        .support-concierge-content h3 {
-          font-size: 1.8rem;
-          font-weight: 400;
-          color: #111827;
-          margin: 0 0 0.5rem;
-        }
-
-        .support-concierge-content p {
-          font-size: 1.05rem;
-          color: #64748b;
-          margin: 0;
-        }
-
-        .support-concierge-actions {
-          display: flex;
-          align-items: center;
-          gap: 1.2rem;
-          flex-wrap: wrap;
-        }
-
-        .support-concierge-btn-wa {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          background: #25D366;
-          color: #ffffff;
-          font-weight: 500;
-          font-size: 0.95rem;
-          padding: 0.85rem 1.6rem;
-          border-radius: 12px;
-          text-decoration: none;
-          box-shadow: 0 6px 20px rgba(37,211,102,0.3);
-          transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .support-concierge-btn-wa:hover {
-          background: #20bd5a;
-          transform: translateY(-2px);
-          box-shadow: 0 10px 25px rgba(37,211,102,0.4);
-        }
-
-        .support-concierge-btn-mail {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          background: #111827;
-          color: #ffffff;
-          font-weight: 500;
-          font-size: 0.95rem;
-          padding: 0.85rem 1.6rem;
-          border-radius: 12px;
-          text-decoration: none;
-          transition: background 0.2s ease, transform 0.2s ease;
-        }
-
-        .support-concierge-btn-mail:hover {
-          background: #374151;
-          transform: translateY(-2px);
-        }
-
-        .support-return-update-tag {
-          text-align: center;
-          font-size: 0.92rem;
-          color: #94a3b8;
-          font-style: italic;
-          margin-top: 1rem;
-        }
-
-        /* Responsive Design - Tablet */
-        @media (max-width: 1024px) {
-          .support-return-hero {
-            min-height: 520px;
-            height: clamp(450px, 58vh, 620px);
-            padding: 6rem 2rem 4rem;
-          }
-
-          .support-return-hero h1 {
-            font-size: 3rem;
-          }
-
-          .support-process-grid {
-            grid-template-columns: repeat(3, 1fr);
-            gap: 1.2rem;
-          }
-
-          .support-pillars-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 1.2rem;
-          }
-
-          .support-quick-action-card {
-            flex-direction: column;
-            align-items: stretch;
-            padding: 2.5rem;
-          }
-
-          .support-quick-form {
-            min-width: 100%;
-          }
-
-          .support-policy-breakdown {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        /* Responsive Design - Mobile Large */
-        @media (max-width: 768px) {
-          .support-return-hero {
-            background-attachment: scroll;
-            min-height: 420px;
-            height: clamp(380px, 52vh, 500px);
-            padding: 5rem 1.5rem 3.5rem;
-          }
-
-          .support-return-hero h1 {
-            font-size: 2.4rem;
-          }
-
-          .support-return-hero p {
-            font-size: 1.1rem;
-          }
-
-          .support-return-main {
-            padding: 3.5rem 0;
-          }
-
-          .support-process-grid {
-            grid-template-columns: 1fr;
-            gap: 1.2rem;
-          }
-
-          .support-pillars-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .support-eligibility-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .support-faq-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .support-concierge-banner {
-            flex-direction: column;
-            align-items: flex-start;
-            padding: 2rem;
-          }
-
-          .support-concierge-actions {
-            width: 100%;
-          }
-
-          .support-concierge-btn-wa,
-          .support-concierge-btn-mail {
-            width: 100%;
-            justify-content: center;
-            box-sizing: border-box;
-          }
-        }
-
-        /* Responsive Design - Mobile Small */
-        @media (max-width: 480px) {
-          .support-return-hero {
-            min-height: 360px;
-            padding: 4rem 1rem 3rem;
-          }
-
-          .support-return-hero h1 {
-            font-size: 2rem;
-          }
-
-          .support-section-title {
-            font-size: 1.8rem;
-          }
-
-          .support-quick-action-card {
-            padding: 1.8rem 1.2rem;
-          }
-
-          .support-quick-input-group {
-            flex-direction: column;
-            gap: 6px;
-            padding: 8px;
-          }
-
-          .support-quick-btn {
-            padding: 0.75rem;
-            justify-content: center;
-          }
-
-          .support-policy-card {
-            padding: 1.5rem;
-          }
-
-          .support-faq-card {
-            padding: 1.4rem;
-          }
-        }
-
-        /* Extra Small */
-        @media (max-width: 360px) {
-          .support-return-hero h1 {
-            font-size: 1.75rem;
-          }
-
-          .support-return-container {
-            padding: 0 0.75rem;
-          }
-        }
-      `}</style>
 
       {/* Hero Section */}
       <header className="support-return-hero">
         <div className="support-return-hero-content">
           <div className="support-return-hero-badge">
-            <VerifiedUserOutlinedIcon style={{ fontSize: "1.1rem" }} />
-            <span>Guaranteed Satisfaction</span>
+            <VerifiedUserOutlinedIcon style={{ fontSize: "1rem" }} />
+            <span>7-Day Doorstep Return &amp; Exchange</span>
           </div>
           <h1>Return &amp; Exchange</h1>
           <p>
-            Experience our effortless, doorstep-assisted returns and size exchanges.
-            Every bespoke and curated garment is crafted for your utmost delight.
+            Submit an online refund return or size exchange directly with your Order ID, track live
+            approval status, and review our transparent policy guidelines.
           </p>
         </div>
       </header>
@@ -933,51 +382,462 @@ const ReturnExchange = () => {
       {/* Main Content */}
       <main className="support-return-main">
         <div className="support-return-container">
-
-          {/* Quick Order Lookup / Action Card */}
-          <section className="support-quick-action-card">
-            <div className="support-quick-action-info">
-              <div className="support-quick-badge">
-                <AccessTimeOutlinedIcon style={{ fontSize: "0.95rem" }} />
-                <span>7-Day Window Post Delivery</span>
+          {/* Interactive Return & Exchange Portal */}
+          <section className="rx-portal-card" aria-label="Return and Exchange Self-Service Portal">
+            <div className="rx-portal-header">
+              <div>
+                <div className="rx-portal-kicker">
+                  <AccessTimeOutlinedIcon style={{ fontSize: "0.9rem" }} />
+                  <span>Self-Service Portal</span>
+                </div>
+                <h2 className="rx-portal-title">Manage Returns &amp; Exchanges</h2>
+                <p className="rx-portal-subtitle">
+                  Look up your delivered order below to schedule pickup or track an existing request.
+                </p>
               </div>
-              <h3 style={{ marginTop: "0.75rem" }}>Need to Return or Swap an Item?</h3>
-              <p>
-                Initiate a seamless doorstep return or size exchange in under 60 seconds.
-                Enter your Order ID to view eligible items and start your request.
-              </p>
-              <div className="support-quick-action-badges">
-                <span className="support-quick-badge">✓ Free Pickup</span>
-                <span className="support-quick-badge">✓ 100% Refund</span>
-                <span className="support-quick-badge">✓ Fast Swaps</span>
+
+              <div className="rx-mode-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={portalMode === "request"}
+                  className={`rx-mode-tab ${portalMode === "request" ? "active" : ""}`}
+                  onClick={() => setPortalMode("request")}
+                >
+                  <AssignmentReturnOutlinedIcon style={{ fontSize: "1rem" }} />
+                  <span>New Request</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={portalMode === "status"}
+                  className={`rx-mode-tab ${portalMode === "status" ? "active" : ""}`}
+                  onClick={() => {
+                    setPortalMode("status");
+                    loadReturnHistory(lookupContact);
+                  }}
+                >
+                  <HistoryIcon style={{ fontSize: "1rem" }} />
+                  <span>Track Status</span>
+                  {returnHistory.length > 0 && (
+                    <span className="rx-mode-count">{returnHistory.length}</span>
+                  )}
+                </button>
               </div>
             </div>
 
-            <form className="support-quick-form" onSubmit={handleTrackOrReturn}>
-              <div className="support-quick-input-group">
-                <input
-                  type="text"
-                  className="support-quick-input"
-                  placeholder="Enter Order ID (e.g. HT-10024)"
-                  value={quickOrderId}
-                  onChange={(e) => setQuickOrderId(e.target.value)}
-                />
-                <button type="submit" className="support-quick-btn">
-                  <span>Manage</span>
-                  <ArrowForwardOutlinedIcon style={{ fontSize: "1.1rem" }} />
-                </button>
-              </div>
+            <div className="rx-portal-body">
+              {portalMode === "request" ? (
+                <>
+                  {/* Quick Select Recent Account Orders */}
+                  {customerOrders.length > 0 && (
+                    <div className="rx-recent-orders">
+                      <div className="rx-recent-label">
+                        <HistoryIcon style={{ fontSize: "1rem" }} />
+                        <span>Your Recent Orders ({customerUser?.email})</span>
+                      </div>
+                      <div className="rx-recent-grid">
+                        {customerOrders.slice(0, 6).map((ord) => (
+                          <button
+                            key={ord.order_number}
+                            type="button"
+                            className={`rx-recent-chip ${
+                              activeOrder?.order_number === ord.order_number ? "selected" : ""
+                            }`}
+                            onClick={() => {
+                              setLookupOrderNo(ord.order_number);
+                              const c = ord.customer_email || customerUser?.email || "";
+                              setLookupContact(c);
+                              fetchOrderDetails(ord.order_number, c);
+                            }}
+                          >
+                            <strong>#{ord.order_number}</strong>
+                            <span className="rx-chip-status">{ord.order_status}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-              <a
-                href="https://wa.me/918072977025?text=Hello%20Humming%20Tone,%20I%20would%20like%20to%20request%20a%20Return%20or%20Exchange%20for%20my%20order."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="support-quick-whatsapp-btn"
-              >
-                <WhatsAppIcon style={{ fontSize: "1.2rem" }} />
-                <span>Request via WhatsApp Concierge</span>
-              </a>
-            </form>
+                  {/* Order Lookup Form */}
+                  <form className="rx-lookup-form" onSubmit={handleOrderLookupSubmit}>
+                    <div className="rx-field">
+                      <label htmlFor="rx-order-id">Order Number</label>
+                      <input
+                        id="rx-order-id"
+                        type="text"
+                        className="rx-input"
+                        placeholder="e.g. ORD-1788..."
+                        value={lookupOrderNo}
+                        onChange={(e) => setLookupOrderNo(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="rx-field">
+                      <label htmlFor="rx-order-contact">Order Email or Phone</label>
+                      <input
+                        id="rx-order-contact"
+                        type="text"
+                        className="rx-input"
+                        placeholder="customer@email.com or +91..."
+                        value={lookupContact}
+                        onChange={(e) => setLookupContact(e.target.value)}
+                        required={!customerUser}
+                      />
+                    </div>
+                    <button type="submit" className="rx-primary-btn" disabled={lookupLoading}>
+                      <SearchIcon fontSize="small" />
+                      <span>{lookupLoading ? "Searching..." : "Find Order"}</span>
+                    </button>
+                  </form>
+
+                  {lookupError && <div className="rx-alert rx-alert-error">{lookupError}</div>}
+                  {submitSuccess && (
+                    <div className="rx-alert rx-alert-success">
+                      <span>{submitSuccess}</span>
+                      <button
+                        type="button"
+                        className="rx-secondary-btn"
+                        onClick={() => setPortalMode("status")}
+                      >
+                        View Status
+                      </button>
+                    </div>
+                  )}
+                  {submitError && <div className="rx-alert rx-alert-error">{submitError}</div>}
+
+                  {/* Found Order Details & Interactive Form */}
+                  {activeOrder && (
+                    <div className="rx-order-panel">
+                      <div className="rx-order-summary">
+                        <div>
+                          <span className="rx-summary-label">Order Number</span>
+                          <span className="rx-summary-val">#{activeOrder.order_number}</span>
+                        </div>
+                        <div>
+                          <span className="rx-summary-label">Order Status</span>
+                          <span className={`rx-status-pill rx-status-${activeOrder.order_status}`}>
+                            {String(activeOrder.order_status || "").replace(/_/g, " ")}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="rx-summary-label">Ordered On</span>
+                          <span className="rx-summary-val">{formatDate(activeOrder.created_at)}</span>
+                        </div>
+                        <div>
+                          <span className="rx-summary-label">Total Paid</span>
+                          <span className="rx-summary-val">{formatCurrency(activeOrder.total_amount)}</span>
+                        </div>
+                      </div>
+
+                      {activeOrder.order_status !== "delivered" ? (
+                        <div className="rx-alert rx-alert-info">
+                          <div>
+                            <strong>Eligible once delivered:</strong> Order #{activeOrder.order_number} is currently{" "}
+                            <strong>{String(activeOrder.order_status).replace(/_/g, " ")}</strong>. Returns and
+                            size exchanges open automatically after delivery.
+                          </div>
+                          <button
+                            type="button"
+                            className="rx-secondary-btn"
+                            onClick={() => {
+                              localStorage.setItem("ot_order_number", activeOrder.order_number);
+                              navigate("/usertab/track-order", {
+                                state: {
+                                  order_number: activeOrder.order_number,
+                                  customer_email: activeOrder.customer_email,
+                                  customer_phone: activeOrder.customer_phone,
+                                },
+                              });
+                            }}
+                          >
+                            Track Order
+                          </button>
+                        </div>
+                      ) : (
+                        <form className="rx-request-grid" onSubmit={handleSubmitReturnRequest}>
+                          {/* Request Type */}
+                          <div className="rx-field rx-full-span">
+                            <label>Request Type</label>
+                            <div className="rx-toggle-row">
+                              <button
+                                type="button"
+                                className={`rx-toggle-btn ${serviceType === "Return" ? "active" : ""}`}
+                                onClick={() => setServiceType("Return")}
+                              >
+                                <AccountBalanceWalletOutlinedIcon fontSize="small" />
+                                <span>Refund Return</span>
+                              </button>
+                              <button
+                                type="button"
+                                className={`rx-toggle-btn ${serviceType === "Exchange" ? "active" : ""}`}
+                                onClick={() => setServiceType("Exchange")}
+                              >
+                                <SyncAltOutlinedIcon fontSize="small" />
+                                <span>Size / Fit Exchange</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Item Selector */}
+                          <div className="rx-field rx-full-span">
+                            <label>Select Garment from Order ({activeOrder.items?.length || 0})</label>
+                            <div className="rx-items-select-list">
+                              {(activeOrder.items || []).map((item) => {
+                                const isChosen = String(selectedOrderItem?.id) === String(item.id);
+                                const existing = (activeOrder.return_requests || []).find(
+                                  (r) =>
+                                    String(r.order_item_id) === String(item.id) &&
+                                    !["rejected", "cancelled"].includes(String(r.return_status).toLowerCase())
+                                );
+                                return (
+                                  <div
+                                    key={item.id || item.product_name}
+                                    className={`rx-item-option ${isChosen ? "selected" : ""}`}
+                                    onClick={() => {
+                                      setSelectedItemId(String(item.id || ""));
+                                      setReturnQty(1);
+                                    }}
+                                  >
+                                    <div className="rx-item-option-left">
+                                      <input
+                                        type="radio"
+                                        name="selectedOrderItem"
+                                        checked={isChosen}
+                                        onChange={() => setSelectedItemId(String(item.id || ""))}
+                                      />
+                                      <div>
+                                        <span className="rx-item-name">
+                                          {item.product_name || item.name}
+                                        </span>
+                                        <span className="rx-item-meta">
+                                          {item.size ? `Size: ${item.size}` : "Standard"}
+                                          {item.color ? ` • Color: ${item.color}` : ""}
+                                          {` • Ordered Qty: ${item.quantity}`}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <div>
+                                      {existing ? (
+                                        <span className={`rx-status-pill rx-status-${existing.return_status}`}>
+                                          #{existing.id} • {existing.return_status}
+                                        </span>
+                                      ) : (
+                                        <strong>{formatCurrency(item.product_price || item.price)}</strong>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Quantity */}
+                          <div className="rx-field">
+                            <label htmlFor="rx-qty">Return Quantity</label>
+                            <select
+                              id="rx-qty"
+                              className="rx-select"
+                              value={returnQty}
+                              onChange={(e) => setReturnQty(Number(e.target.value))}
+                            >
+                              {Array.from(
+                                { length: Math.max(1, Number(selectedOrderItem?.quantity || 1)) },
+                                (_, i) => i + 1
+                              ).map((num) => (
+                                <option key={num} value={num}>
+                                  {num} {num === 1 ? "piece" : "pieces"}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* Reason */}
+                          <div className="rx-field">
+                            <label htmlFor="rx-reason">Primary Reason</label>
+                            <select
+                              id="rx-reason"
+                              className="rx-select"
+                              value={returnReason}
+                              onChange={(e) => setReturnReason(e.target.value)}
+                              required
+                            >
+                              <option value="Size & Fit Issue">Size &amp; Fit Issue</option>
+                              <option value="Damaged / Defective Item">Damaged / Defective Item</option>
+                              <option value="Received Wrong Piece">Received Wrong Piece</option>
+                              <option value="Quality Not as Expected">Quality Not as Expected</option>
+                              <option value="Change of Preference">Change of Preference</option>
+                            </select>
+                          </div>
+
+                          {/* Replacement Size if Exchange */}
+                          {serviceType === "Exchange" && (
+                            <div className="rx-field rx-full-span">
+                              <label>Preferred Replacement Size</label>
+                              <div className="rx-size-pills">
+                                {REPLACEMENT_SIZES.map((sz) => (
+                                  <button
+                                    key={sz}
+                                    type="button"
+                                    className={`rx-size-pill ${exchangeSize === sz ? "active" : ""}`}
+                                    onClick={() => setExchangeSize(sz)}
+                                  >
+                                    {sz}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Notes */}
+                          <div className="rx-field rx-full-span">
+                            <label htmlFor="rx-notes">Additional Notes / Feedback</label>
+                            <textarea
+                              id="rx-notes"
+                              rows={3}
+                              className="rx-textarea"
+                              placeholder="Share fit details, defect notes, or pickup instructions..."
+                              value={returnNotes}
+                              onChange={(e) => setReturnNotes(e.target.value)}
+                            />
+                          </div>
+
+                          {/* Submit Bar */}
+                          <div className="rx-submit-bar rx-full-span">
+                            <div>
+                              <span className="rx-summary-label">
+                                {serviceType === "Exchange" ? "Exchange Item Value" : "Verified Refund Estimate"}
+                              </span>
+                              <span className="rx-summary-val">
+                                {formatCurrency(
+                                  Number(selectedOrderItem?.product_price || selectedOrderItem?.price || 0) *
+                                    returnQty
+                                )}
+                              </span>
+                            </div>
+
+                            {existingItemReturn ? (
+                              <span className="rx-status-pill rx-status-requested">
+                                Request #{existingItemReturn.id} Already Active ({existingItemReturn.return_status})
+                              </span>
+                            ) : (
+                              <button
+                                type="submit"
+                                className="rx-primary-btn"
+                                disabled={submitLoading || !selectedOrderItem}
+                              >
+                                {submitLoading
+                                  ? "Submitting..."
+                                  : serviceType === "Exchange"
+                                  ? "Confirm Size Exchange Pickup"
+                                  : "Confirm & Schedule Return Pickup"}
+                              </button>
+                            )}
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  {/* Track Return Request Status */}
+                  <form className="rx-lookup-form" onSubmit={handleTrackReturnStatus}>
+                    <div className="rx-field">
+                      <label htmlFor="rx-ret-id">Return Request ID</label>
+                      <input
+                        id="rx-ret-id"
+                        type="text"
+                        className="rx-input"
+                        placeholder="e.g. 14"
+                        value={trackReturnId}
+                        onChange={(e) => setTrackReturnId(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="rx-field">
+                      <label htmlFor="rx-ret-contact">Order Email or Phone</label>
+                      <input
+                        id="rx-ret-contact"
+                        type="text"
+                        className="rx-input"
+                        placeholder="customer@email.com or +91..."
+                        value={lookupContact}
+                        onChange={(e) => setLookupContact(e.target.value)}
+                        required={!customerUser}
+                      />
+                    </div>
+                    <button type="submit" className="rx-primary-btn" disabled={trackReturnLoading}>
+                      <SearchIcon fontSize="small" />
+                      <span>{trackReturnLoading ? "Checking..." : "Check Status"}</span>
+                    </button>
+                  </form>
+
+                  {trackReturnError && <div className="rx-alert rx-alert-error">{trackReturnError}</div>}
+
+                  {(trackedReturn ? [trackedReturn] : returnHistory).length > 0 ? (
+                    <div className="rx-history-list">
+                      {(trackedReturn ? [trackedReturn] : returnHistory).map((req) => {
+                        const st = String(req.return_status || "requested").toLowerCase();
+                        return (
+                          <div key={req.id} className="rx-history-card">
+                            <div className="rx-history-top">
+                              <span className="rx-history-title">
+                                Return Request #{req.id} • Order #{req.order_number}
+                              </span>
+                              <span className={`rx-status-pill rx-status-${st}`}>{st}</span>
+                            </div>
+                            <div className="rx-history-meta">
+                              <span>
+                                <strong>Item:</strong> {req.product_name || `Product #${req.product_id}`}{" "}
+                                {req.product_size ? `(${req.product_size})` : ""} × {req.return_quantity || 1}
+                              </span>
+                              <span>
+                                <strong>Reason:</strong> {req.return_reason}
+                              </span>
+                              <span>
+                                <strong>Refund:</strong> {formatCurrency(req.refund_amount)}
+                              </span>
+                              <span>
+                                <strong>Submitted:</strong> {formatDate(req.created_at)}
+                              </span>
+                            </div>
+                            {req.return_description && (
+                              <div className="rx-item-meta">{req.return_description}</div>
+                            )}
+                            {st === "rejected" ? (
+                              <div className="rx-alert rx-alert-error" style={{ marginTop: 0 }}>
+                                This request was marked as rejected. Reach out to support with your Order ID if you need clarification.
+                              </div>
+                            ) : (
+                              <div className="rx-progress-row">
+                                <div className="rx-progress-step done">1. Requested</div>
+                                <div
+                                  className={`rx-progress-step ${
+                                    st === "approved" || st === "completed" ? "done" : ""
+                                  }`}
+                                >
+                                  2. Approved &amp; Pickup
+                                </div>
+                                <div className={`rx-progress-step ${st === "completed" ? "done" : ""}`}>
+                                  3. Completed &amp; Refunded
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rx-alert rx-alert-info">
+                      {customerUser
+                        ? "You have no return or exchange requests yet."
+                        : "Enter your Return Request ID and order email/phone above to view real-time status."}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </section>
 
           {/* 3-Step Process Journey */}
@@ -986,7 +846,7 @@ const ReturnExchange = () => {
               <span className="support-section-tag">How It Works</span>
               <h2 className="support-section-title">Seamless 3-Step Process</h2>
               <p className="support-section-desc">
-                We make returns and exchanges as delightful as unboxing your favorite piece.
+                We make returns and exchanges as straightforward as placing your original order.
               </p>
             </div>
 
@@ -994,36 +854,36 @@ const ReturnExchange = () => {
               <div className="support-process-card">
                 <span className="support-process-step-num">01</span>
                 <div className="support-process-icon-box">
-                  <AssignmentReturnOutlinedIcon style={{ fontSize: "1.6rem" }} />
+                  <AssignmentReturnOutlinedIcon style={{ fontSize: "1.5rem" }} />
                 </div>
                 <h3>1. Submit Request</h3>
                 <p>
-                  Access your order via the Track &amp; Manage Orders portal or text our WhatsApp Concierge.
-                  Choose whether you desire a refund or a size/color exchange.
+                  Select your delivered order above or in Order Tracking. Choose a refund return or
+                  your preferred replacement size in seconds.
                 </p>
               </div>
 
               <div className="support-process-card">
                 <span className="support-process-step-num">02</span>
                 <div className="support-process-icon-box">
-                  <LocalShippingOutlinedIcon style={{ fontSize: "1.6rem" }} />
+                  <LocalShippingOutlinedIcon style={{ fontSize: "1.5rem" }} />
                 </div>
                 <h3>2. Doorstep Pickup</h3>
                 <p>
-                  Keep the garment intact in its original packaging with tags.
-                  Our courier partner will collect the parcel straight from your shipping address at no extra cost.
+                  Keep the unworn garment intact in its original packaging with brand tags attached.
+                  Our courier partner collects the parcel from your doorstep.
                 </p>
               </div>
 
               <div className="support-process-card">
                 <span className="support-process-step-num">03</span>
                 <div className="support-process-icon-box">
-                  <SyncAltOutlinedIcon style={{ fontSize: "1.6rem" }} />
+                  <SyncAltOutlinedIcon style={{ fontSize: "1.5rem" }} />
                 </div>
-                <h3>3. Refund or Dispatch</h3>
+                <h3>3. Refund or Exchange Dispatch</h3>
                 <p>
-                  Upon quality inspection at our atelier, your refund is credited within 3-5 business days,
-                  or your replacement exchange garment is dispatched immediately.
+                  Once inspected at our Tirupur atelier, refunds settle within 3–5 business days or
+                  your replacement size is dispatched immediately.
                 </p>
               </div>
             </div>
@@ -1045,9 +905,9 @@ const ReturnExchange = () => {
               <div className="support-pillar-icon">
                 <LocalShippingOutlinedIcon />
               </div>
-              <h4 className="support-pillar-title">Free Reverse Logistics</h4>
+              <h4 className="support-pillar-title">Complimentary Pickup</h4>
               <p className="support-pillar-desc">
-                Complimentary doorstep pickup for damaged items, size misfits, &amp; wrong items.
+                Zero reverse pickup fees on defective items, wrong shipments, and first size exchanges.
               </p>
             </div>
 
@@ -1057,7 +917,7 @@ const ReturnExchange = () => {
               </div>
               <h4 className="support-pillar-title">100% Refund</h4>
               <p className="support-pillar-desc">
-                Direct reimbursement to original payment mode or bank account for COD orders.
+                Direct refund back to your original UPI, card, or bank account for COD orders.
               </p>
             </div>
 
@@ -1065,9 +925,9 @@ const ReturnExchange = () => {
               <div className="support-pillar-icon">
                 <VerifiedUserOutlinedIcon />
               </div>
-              <h4 className="support-pillar-title">Atelier Quality Check</h4>
+              <h4 className="support-pillar-title">24-Hr Inspection</h4>
               <p className="support-pillar-desc">
-                Quick 24-hour turnaround inspection for lightning-fast refund approval.
+                Fast quality check turnaround upon arrival for prompt refund settlement.
               </p>
             </div>
           </section>
@@ -1078,12 +938,11 @@ const ReturnExchange = () => {
               <span className="support-section-tag">Guidelines</span>
               <h2 className="support-section-title">Item Eligibility Breakdown</h2>
               <p className="support-section-desc">
-                To ensure fairness and hygiene, please review which garments qualify for return or swap.
+                Please review which garments qualify for a refund return or size exchange.
               </p>
             </div>
 
             <div className="support-eligibility-grid">
-              {/* Eligible Card */}
               <div className="support-eligibility-card valid">
                 <div className="support-eligibility-header">
                   <div className="support-eligibility-header-icon">
@@ -1094,28 +953,23 @@ const ReturnExchange = () => {
                 <ul className="support-eligibility-list">
                   <li className="support-eligibility-item">
                     <CheckCircleOutlineOutlinedIcon />
-                    <span>Unworn, unwashed, and undamaged garments in pristine condition.</span>
+                    <span>Unworn, unwashed, and undamaged garments in original condition.</span>
                   </li>
                   <li className="support-eligibility-item">
                     <CheckCircleOutlineOutlinedIcon />
-                    <span>All original brand tags, security labels, and trims intact and attached.</span>
+                    <span>All original brand tags, neck labels, and packaging intact.</span>
                   </li>
                   <li className="support-eligibility-item">
                     <CheckCircleOutlineOutlinedIcon />
-                    <span>Garments received in damaged, stained, or defective state.</span>
+                    <span>Garments received damaged, stained, or with manufacturing flaws.</span>
                   </li>
                   <li className="support-eligibility-item">
                     <CheckCircleOutlineOutlinedIcon />
-                    <span>Incorrect size, style, or color delivered vs order invoice.</span>
-                  </li>
-                  <li className="support-eligibility-item">
-                    <CheckCircleOutlineOutlinedIcon />
-                    <span>Packaged securely in original polybag / protective box.</span>
+                    <span>Incorrect size, style, or color delivered compared to your order.</span>
                   </li>
                 </ul>
               </div>
 
-              {/* Ineligible Card */}
               <div className="support-eligibility-card invalid">
                 <div className="support-eligibility-header">
                   <div className="support-eligibility-header-icon">
@@ -1126,184 +980,200 @@ const ReturnExchange = () => {
                 <ul className="support-eligibility-list">
                   <li className="support-eligibility-item">
                     <HighlightOffOutlinedIcon />
-                    <span>Customized, tailored, monogrammed, or bespoke embroidered apparel.</span>
+                    <span>Custom-printed or bespoke Studio garments unless received defective.</span>
                   </li>
                   <li className="support-eligibility-item">
                     <HighlightOffOutlinedIcon />
-                    <span>Intimate wear, innerwear, and bodysuits due to strict hygiene policies.</span>
+                    <span>Items showing wear, wash signs, perfume scents, or alterations.</span>
                   </li>
                   <li className="support-eligibility-item">
                     <HighlightOffOutlinedIcon />
-                    <span>Garments showing signs of perfume scents, deodorant marks, or wear.</span>
+                    <span>Missing brand hangtags or original protective packaging.</span>
                   </li>
                   <li className="support-eligibility-item">
                     <HighlightOffOutlinedIcon />
-                    <span>Items with missing original brand tags or damaged barcodes.</span>
-                  </li>
-                  <li className="support-eligibility-item">
-                    <HighlightOffOutlinedIcon />
-                    <span>Requests initiated after the 7-day post-delivery eligibility window.</span>
+                    <span>Requests submitted outside the 7-day post-delivery window.</span>
                   </li>
                 </ul>
               </div>
             </div>
           </section>
 
-          {/* Detailed Policy Breakdown */}
-          <section className="support-policy-breakdown">
-            <div className="support-policy-card">
-              <div className="support-policy-card-header">
-                <div className="support-policy-card-icon">
-                  <AccountBalanceWalletOutlinedIcon />
-                </div>
-                <h3>Refund Modes &amp; Timelines</h3>
-              </div>
-              <p>
-                Once your returned parcel reaches our facility and clears our quality assurance inspection,
-                your refund is triggered within 24 hours.
-              </p>
-              <table className="support-policy-table">
-                <thead>
-                  <tr>
-                    <th>Payment Method</th>
-                    <th>Settlement Time</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>UPI / Digital Wallets</td>
-                    <td>24 – 48 Hours</td>
-                  </tr>
-                  <tr>
-                    <td>Credit / Debit Cards</td>
-                    <td>3 – 5 Business Days</td>
-                  </tr>
-                  <tr>
-                    <td>Net Banking</td>
-                    <td>3 – 5 Business Days</td>
-                  </tr>
-                  <tr>
-                    <td>Cash on Delivery (COD)</td>
-                    <td>Direct Bank Transfer (via NEFT/IMPS)</td>
-                  </tr>
-                </tbody>
-              </table>
+          {/* Interactive Policy Filter Tabs & Cards */}
+          <section aria-label="Detailed Policy Breakdown">
+            <div className="support-section-header">
+              <span className="support-section-tag">Policy Details</span>
+              <h2 className="support-section-title">Refunds, Exchanges &amp; Timelines</h2>
             </div>
 
-            <div className="support-policy-card">
-              <div className="support-policy-card-header">
-                <div className="support-policy-card-icon">
-                  <SyncAltOutlinedIcon />
-                </div>
-                <h3>Size &amp; Fit Exchange Policy</h3>
-              </div>
-              <p>
-                Found that your piece is slightly too snug or loose? We offer zero-hassle size exchanges
-                for the same product across all available size options.
-              </p>
-              <p>
-                <strong>Free Reverse Pickup:</strong> Our concierge will arrange pickup for the initial garment
-                and dispatch your chosen replacement size immediately upon package pickup.
-              </p>
-              <p style={{ color: "#64748b", fontSize: "0.92rem", marginBottom: 0 }}>
-                *If the requested replacement size is currently out of stock, you may choose an alternative color,
-                store credits, or a full refund.
-              </p>
+            <div className="rx-policy-tabs" role="tablist">
+              {[
+                { key: "all", label: "All Topics" },
+                { key: "refunds", label: "Refund Timelines" },
+                { key: "exchanges", label: "Size Exchanges" },
+                { key: "logistics", label: "Pickup & Fees" },
+                { key: "defective", label: "Damaged Items" },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activePolicyTab === t.key}
+                  className={`rx-policy-tab ${activePolicyTab === t.key ? "active" : ""}`}
+                  onClick={() => setActivePolicyTab(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            <div className="support-policy-card">
-              <div className="support-policy-card-header">
-                <div className="support-policy-card-icon">
-                  <LocalShippingOutlinedIcon />
+            <div className="support-policy-breakdown">
+              {showPolicyCard("refunds") && (
+                <div className="support-policy-card">
+                  <div className="support-policy-card-header">
+                    <div className="support-policy-card-icon">
+                      <AccountBalanceWalletOutlinedIcon />
+                    </div>
+                    <h3>Refund Modes &amp; Timelines</h3>
+                  </div>
+                  <p>
+                    Once your parcel clears inspection at our atelier, refunds are initiated within 24 hours:
+                  </p>
+                  <table className="support-policy-table">
+                    <thead>
+                      <tr>
+                        <th>Payment Method</th>
+                        <th>Settlement Time</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>UPI / Digital Wallets</td>
+                        <td>24 – 48 Hours</td>
+                      </tr>
+                      <tr>
+                        <td>Credit / Debit Cards</td>
+                        <td>3 – 5 Business Days</td>
+                      </tr>
+                      <tr>
+                        <td>Net Banking</td>
+                        <td>3 – 5 Business Days</td>
+                      </tr>
+                      <tr>
+                        <td>Cash on Delivery (COD)</td>
+                        <td>Direct Bank Transfer (NEFT / IMPS)</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-                <h3>Reverse Logistics &amp; Shipping Fees</h3>
-              </div>
-              <p>
-                We believe in total transparency. Here is how shipping fees for returns and exchanges work:
-              </p>
-              <p>
-                <strong>Complimentary (100% Free):</strong> Defective items, transit damages, incorrect items delivered,
-                and your first size exchange are 100% free of reverse shipping charges.
-              </p>
-              <p style={{ marginBottom: 0 }}>
-                <strong>Customer Return Logistics:</strong> For elective change-of-mind returns on non-defective items,
-                a nominal reverse logistics fee of ₹99 may be deducted from the final refund amount to offset carrier pickup costs.
-              </p>
-            </div>
+              )}
 
-            <div className="support-policy-card">
-              <div className="support-policy-card-header">
-                <div className="support-policy-card-icon">
-                  <VerifiedUserOutlinedIcon />
+              {showPolicyCard("exchanges") && (
+                <div className="support-policy-card">
+                  <div className="support-policy-card-header">
+                    <div className="support-policy-card-icon">
+                      <SyncAltOutlinedIcon />
+                    </div>
+                    <h3>Size &amp; Fit Exchange Policy</h3>
+                  </div>
+                  <p>
+                    Need a tighter or looser fit? Select <strong>Size / Fit Exchange</strong> in the
+                    portal above and choose your preferred replacement size across available stock.
+                  </p>
+                  <p>
+                    <strong>Seamless Swap:</strong> Once pickup is completed and verified, your replacement
+                    garment dispatches immediately. If your requested size is unavailable, we issue a
+                    full refund.
+                  </p>
                 </div>
-                <h3>Damaged or Defective Protocol</h3>
-              </div>
-              <p>
-                In the rare instance your order arrives damaged or with manufacturing flaws,
-                please notify us within 48 hours of delivery.
-              </p>
-              <p>
-                Simply share your Order ID and 2-3 photos/video of the affected garment via WhatsApp
-                or email to <strong style={{ color: "#111827" }}>fashionandmore.md@gmail.com</strong>.
-              </p>
-              <p style={{ color: "#10b981", fontWeight: 500, marginBottom: 0 }}>
-                ★ Priority Fast-Track: Replacement or instant 100% refund is processed with zero inspection delays.
-              </p>
+              )}
+
+              {showPolicyCard("logistics") && (
+                <div className="support-policy-card">
+                  <div className="support-policy-card-header">
+                    <div className="support-policy-card-icon">
+                      <LocalShippingOutlinedIcon />
+                    </div>
+                    <h3>Reverse Logistics &amp; Shipping Fees</h3>
+                  </div>
+                  <p>
+                    <strong>Complimentary Pickup:</strong> Defective products, incorrect items delivered,
+                    and your first size exchange include 100% free doorstep pickup.
+                  </p>
+                  <p>
+                    <strong>Elective Returns:</strong> For change-of-preference returns on non-defective items,
+                    standard courier pickup fees may apply if outside complimentary exchange coverage.
+                  </p>
+                </div>
+              )}
+
+              {showPolicyCard("defective") && (
+                <div className="support-policy-card">
+                  <div className="support-policy-card-header">
+                    <div className="support-policy-card-icon">
+                      <VerifiedUserOutlinedIcon />
+                    </div>
+                    <h3>Damaged or Wrong Item Protocol</h3>
+                  </div>
+                  <p>
+                    Received a damaged or incorrect garment? Submit your request above within 48 hours of
+                    delivery and share unboxing photos via WhatsApp or email to{" "}
+                    <strong>{supportEmail}</strong> for priority instant approval.
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 
           {/* Frequently Asked Questions */}
           <section className="support-faq-section">
             <div className="support-section-header">
-              <span className="support-section-tag">Got Questions?</span>
+              <span className="support-section-tag">FAQ</span>
               <h2 className="support-section-title">Frequently Asked Questions</h2>
-              <p className="support-section-desc">
-                Everything you need to know regarding returns, exchanges, and refund settlements.
-              </p>
             </div>
 
             <div className="support-faq-grid">
               <div className="support-faq-card">
                 <h4 className="support-faq-question">
-                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#6366f1" }} />
+                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#111827" }} />
                   How do I book a return or exchange?
                 </h4>
                 <p className="support-faq-answer">
-                  You can initiate a return directly from the "Track &amp; Manage Orders" section in your account,
-                  or by entering your Order ID at the top of this page. Alternatively, message our WhatsApp concierge.
+                  Use the Self-Service Portal at the top of this page with your Order Number and email/phone,
+                  or initiate it directly inside your Track Order page once delivered.
                 </p>
               </div>
 
               <div className="support-faq-card">
                 <h4 className="support-faq-question">
-                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#6366f1" }} />
-                  Can I return customized or tailored items?
+                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#111827" }} />
+                  Can I return custom studio T-shirts?
                 </h4>
                 <p className="support-faq-answer">
-                  Because bespoke, monogrammed, and tailored items are custom crafted specifically to your unique specifications,
-                  they are non-returnable unless received damaged or with a verified manufacturing flaw.
+                  Bespoke Custom Studio garments are printed to your exact design and therefore non-returnable,
+                  unless the garment arrived damaged or misprinted.
                 </p>
               </div>
 
               <div className="support-faq-card">
                 <h4 className="support-faq-question">
-                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#6366f1" }} />
-                  How does refund work for Cash on Delivery (COD)?
+                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#111827" }} />
+                  How long does doorstep pickup take?
                 </h4>
                 <p className="support-faq-answer">
-                  For COD orders, our support concierge will securely request your UPI ID or Bank Account Details (Account No &amp; IFSC).
-                  The refund amount will be credited directly via NEFT/IMPS within 24–48 hours of inspection.
+                  After approval, our courier partner typically completes pickup within 24 to 48 business
+                  hours at your delivery address.
                 </p>
               </div>
 
               <div className="support-faq-card">
                 <h4 className="support-faq-question">
-                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#6366f1" }} />
-                  How long does the courier take to pick up my parcel?
+                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#111827" }} />
+                  Where do I track an existing return request?
                 </h4>
                 <p className="support-faq-answer">
-                  Once your return/exchange request is approved, our courier partner typically schedules doorstep pickup within
-                  24 to 48 business hours across all major Indian pin codes.
+                  Switch to the <strong>Track Status</strong> tab in the portal above to see every stage
+                  from Requested to Approved and Completed.
                 </p>
               </div>
             </div>
@@ -1314,34 +1184,34 @@ const ReturnExchange = () => {
             <div className="support-concierge-content">
               <h3>Need Personal Return Assistance?</h3>
               <p>
-                Our dedicated support concierge is available Mon – Sat (9:00 AM – 6:00 PM IST)
-                to assist you with instantaneous return approvals and fit advice.
+                Our support team is available Monday – Saturday (9:00 AM – 6:00 PM IST) for quick return
+                approvals and sizing guidance.
               </p>
             </div>
 
             <div className="support-concierge-actions">
               <a
-                href="https://wa.me/918072977025?text=Hello%20Humming%20Tone,%20I%20need%20assistance%20with%20a%20Return%20or%20Exchange"
+                href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="support-concierge-btn-wa"
               >
-                <WhatsAppIcon style={{ fontSize: "1.2rem" }} />
+                <WhatsAppIcon style={{ fontSize: "1.15rem" }} />
                 <span>Chat on WhatsApp</span>
               </a>
 
               <a
-                href="mailto:fashionandmore.md@gmail.com?subject=Return%20/%20Exchange%20Inquiry"
+                href={`mailto:${supportEmail}?subject=Return%20%2F%20Exchange%20Inquiry`}
                 className="support-concierge-btn-mail"
               >
-                <EmailOutlinedIcon style={{ fontSize: "1.2rem" }} />
+                <EmailOutlinedIcon style={{ fontSize: "1.15rem" }} />
                 <span>Email Support</span>
               </a>
             </div>
           </section>
 
           <p className="support-return-update-tag">
-            Policy Effective: September 2026 • Humming Tone Atelier All Rights Reserved
+            Policy Effective: December 2026 • Humming Tone Atelier
           </p>
         </div>
       </main>
