@@ -87,10 +87,124 @@
   }
 }
 
+.ot-user-account-banner {
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.ot-user-account-left {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.ot-user-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #000000;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.ot-user-name {
+  display: block;
+  color: #0a0a0a;
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+}
+
+.ot-user-meta {
+  color: #52525b;
+  font-size: 0.85rem;
+}
+
+.ot-google-badge {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ot-account-orders-section {
+  margin-bottom: 1.75rem;
+}
+
+.ot-account-orders-heading {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #0a0a0a;
+  margin: 0 0 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ot-account-orders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.85rem;
+}
+
+.ot-account-order-chip {
+  padding: 0.95rem 1.1rem;
+  border: 1px solid #e4e4e7;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ot-account-order-chip:hover {
+  border-color: #000000;
+}
+
+.ot-account-order-chip.selected {
+  border: 2px solid #000000;
+  background: #fafafa;
+}
+
+.ot-account-chip-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0.45rem;
+}
+
+.ot-account-chip-top strong {
+  font-size: 0.92rem;
+  color: #0a0a0a;
+}
+
+.ot-account-chip-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: #71717a;
+}
+
 .ot-search-form {
   display: grid;
-  grid-template-columns: 1fr 1.2fr auto;
-  gap: 2rem;
+  grid-template-columns: 1fr 1.35fr auto;
+  gap: 1.5rem;
   align-items: end;
 }
 
@@ -113,70 +227,76 @@
 
 .ot-input {
   width: 100%;
-  padding: 1.1rem 1.25rem;
-  border: 2px solid #e8e8e8;
+  height: 52px;
+  padding: 0 1.15rem;
+  border: 2px solid #e4e4e7;
   border-radius: 0;
   font-family: 'Inter', sans-serif;
   font-size: 0.95rem;
   background: #fafafa;
-  color: #1a1a1a;
-  transition: all 0.3s ease;
+  color: #0a0a0a;
+  transition: all 0.25s ease;
   box-sizing: border-box;
   outline: none;
 }
 
 .ot-input:hover {
-  border-color: #bbb;
-  background: white;
+  border-color: #a1a1aa;
+  background: #ffffff;
 }
 
 .ot-input:focus {
-  border-color: #1a1a1a;
-  background: white;
-  box-shadow: 0 0 0 4px rgba(26, 26, 26, 0.05);
+  border-color: #000000;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.05);
 }
 
 .ot-contact-row {
   display: flex;
-  gap: 1rem;
+  gap: 0.75rem;
   align-items: center;
   width: 100%;
 }
 
 .ot-toggle-group {
   display: flex;
+  height: 52px;
+  box-sizing: border-box;
   border-radius: 0;
   overflow: hidden;
-  border: 2px solid #e8e8e8;
+  border: 2px solid #e4e4e7;
   flex-shrink: 0;
 }
 
 .ot-toggle-btn {
-  padding: 1.1rem 1.25rem;
+  height: 100%;
+  padding: 0 1.1rem;
   border: none;
   background: #fafafa;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
-  color: #666;
+  transition: all 0.25s ease;
+  color: #52525b;
   font-family: 'Inter', sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   outline: none;
+  white-space: nowrap;
 }
 
 .ot-toggle-btn:first-child {
-  border-right: 2px solid #e8e8e8;
+  border-right: 2px solid #e4e4e7;
 }
 
 .ot-toggle-active {
-  background: #1a1a1a;
-  color: #fff;
+  background: #000000;
+  color: #ffffff;
 }
 
 .ot-contact-input {
   flex: 1;
+  min-width: 0;
 }
 
 .ot-track-btn {
@@ -184,18 +304,19 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding: 1.1rem 2.5rem;
-  background: #1a1a1a;
-  color: white;
+  padding: 0 2rem;
+  background: #000000;
+  color: #ffffff;
   border: 2px solid transparent;
   border-radius: 0;
   text-decoration: none;
   font-weight: 600;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
-  font-family: 'Poppins', sans-serif;
-  font-size: 13px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.82rem;
   width: fit-content;
+  white-space: nowrap;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
@@ -830,6 +951,13 @@
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 1024px) {
+  .ot-search-form {
+    grid-template-columns: 1fr;
+    gap: 1.35rem;
+  }
+  .ot-track-btn {
+    width: 100%;
+  }
   .ot-result {
     grid-template-columns: 1fr;
     gap: 2.5rem;
@@ -912,8 +1040,8 @@
 /* Return / Exchange Service Banner */
 .ot-return-banner {
   grid-column: 1 / -1;
-  background: #fdfbf7;
-  border: 1px solid #ebdccb;
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
   border-radius: 8px;
   padding: 1.5rem 2rem;
   display: flex;
@@ -928,17 +1056,17 @@
   font-family: 'Playfair Display', serif;
   font-size: 1.3rem;
   margin: 0 0 0.35rem 0;
-  color: #1a1a1a;
+  color: #0a0a0a;
 }
 
 .ot-return-content p {
   font-size: 0.9rem;
-  color: #666;
+  color: #52525b;
   margin: 0;
 }
 
 .ot-return-btn {
-  background: #6b4e37;
+  background: #000000;
   color: #ffffff;
   border: none;
   padding: 0.75rem 1.5rem;
@@ -951,7 +1079,7 @@
 }
 
 .ot-return-btn:hover {
-  background: #553c2a;
+  background: #1a1a1a;
 }
 
 /* Return Modal */

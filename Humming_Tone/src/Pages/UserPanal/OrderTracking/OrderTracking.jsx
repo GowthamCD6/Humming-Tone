@@ -291,20 +291,22 @@ const OrderTracking = () => {
           </p>
         </header>
 
-        {/* Search Form */}
+        {/* Search & Lookup Card */}
         <section className="ot-search-card">
           {customerUser && (
-            <div className="ot-user-account-banner" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '16px 20px', marginBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#0f172a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>
+            <div className="ot-user-account-banner">
+              <div className="ot-user-account-left">
+                <div className="ot-user-avatar">
                   {(customerUser.name || 'U')[0].toUpperCase()}
                 </div>
                 <div>
-                  <strong style={{ display: 'block', color: '#0f172a', fontSize: '0.98rem' }}>{customerUser.name}</strong>
-                  <span style={{ color: '#64748b', fontSize: '0.84rem' }}>{customerUser.email} · {customerOrders.length} Order{customerOrders.length === 1 ? '' : 's'} placed</span>
+                  <strong className="ot-user-name">{customerUser.name}</strong>
+                  <span className="ot-user-meta">
+                    {customerUser.email} · {customerOrders.length} Order{customerOrders.length === 1 ? '' : 's'} placed
+                  </span>
                 </div>
               </div>
-              <span style={{ background: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', fontSize: '0.78rem', fontWeight: 600, padding: '4px 12px', borderRadius: '20px' }}>
+              <span className="ot-google-badge">
                 ✓ Google Account Connected
               </span>
             </div>
@@ -312,12 +314,12 @@ const OrderTracking = () => {
 
           {/* Logged in orders history list */}
           {customerOrders.length > 0 && (
-            <div className="ot-account-orders-section" style={{ marginBottom: '24px' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0f172a', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <HistoryIcon style={{ fontSize: '1.2rem', color: '#475569' }} />
-                <span>Your Order History</span>
+            <div className="ot-account-orders-section">
+              <h3 className="ot-account-orders-heading">
+                <HistoryIcon style={{ fontSize: '1.15rem', color: '#0a0a0a' }} />
+                <span>Your Recent Orders</span>
               </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '14px' }}>
+              <div className="ot-account-orders-grid">
                 {customerOrders.map((ord) => {
                   const isSelected = order?.order_number === ord.order_number;
                   return (
@@ -329,28 +331,19 @@ const OrderTracking = () => {
                         if (ord.customer_email) setContactValue(ord.customer_email);
                         setError("");
                       }}
-                      style={{
-                        padding: '14px 16px',
-                        borderRadius: '8px',
-                        border: isSelected ? '2px solid #0f172a' : '1px solid #e2e8f0',
-                        background: isSelected ? '#f8fafc' : '#ffffff',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease',
-                      }}
+                      className={`ot-account-order-chip ${isSelected ? "selected" : ""}`}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                        <strong style={{ fontSize: '0.9rem', color: '#0f172a' }}>{ord.order_number}</strong>
-                        <span style={{
-                          fontSize: '0.74rem',
-                          textTransform: 'uppercase',
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: '4px',
-                          background: ord.order_status === 'delivered' ? '#ecfdf5' : ord.order_status === 'cancelled' ? '#fef2f2' : '#fef3c7',
-                          color: ord.order_status === 'delivered' ? '#059669' : ord.order_status === 'cancelled' ? '#dc2626' : '#d97706'
-                        }}>
+                      <div className="ot-account-chip-top">
+                        <strong>#{ord.order_number}</strong>
+                        <span className={`ot-status-badge ot-status-${ord.order_status}`}>
                           {ord.order_status?.replace(/_/g, ' ')}
                         </span>
+                      </div>
+                      <div className="ot-account-chip-meta">
+                        <span>{formatDate(ord.created_at) || "Recent order"}</span>
+                        {ord.total_amount !== undefined && (
+                          <span>₹{parseFloat(ord.total_amount).toFixed(2)}</span>
+                        )}
                       </div>
                     </div>
                   );
@@ -358,33 +351,32 @@ const OrderTracking = () => {
               </div>
             </div>
           )}
-        </section>
 
-        {/* Search / Lookup Form */}
-        <section className="ot-form-card">
-          <form onSubmit={handleTrack} className="ot-form">
+          {/* Search / Lookup Form */}
+          <form onSubmit={handleTrack} className="ot-search-form">
             <div className="ot-input-group">
-              <label htmlFor="orderNumber">Order Reference Number</label>
-              <div className="ot-input-wrapper">
-                <input
-                  id="orderNumber"
-                  type="text"
-                  placeholder="e.g. ORD-2026-XXXX or #1024"
-                  value={orderNumber}
-                  onChange={(e) => setOrderNumber(e.target.value)}
-                />
-              </div>
+              <label htmlFor="orderNumber" className="ot-label">
+                Order Reference Number
+              </label>
+              <input
+                id="orderNumber"
+                className="ot-input"
+                type="text"
+                placeholder="e.g. ORD-2026-XXXX or #1024"
+                value={orderNumber}
+                onChange={(e) => setOrderNumber(e.target.value)}
+              />
             </div>
 
             <div className="ot-input-group">
-              <div className="ot-label-row">
-                <label htmlFor="contactValue">
-                  {contactType === "email" ? "Registered Email Address" : "Registered Phone Number"}
-                </label>
-                <div className="ot-toggle-type">
+              <label htmlFor="contactValue" className="ot-label">
+                {contactType === "email" ? "Registered Email Address" : "Registered Phone Number"}
+              </label>
+              <div className="ot-contact-row">
+                <div className="ot-toggle-group">
                   <button
                     type="button"
-                    className={`ot-toggle-btn ${contactType === "email" ? "active" : ""}`}
+                    className={`ot-toggle-btn ${contactType === "email" ? "ot-toggle-active" : ""}`}
                     onClick={() => {
                       setContactType("email");
                       setContactValue("");
@@ -394,7 +386,7 @@ const OrderTracking = () => {
                   </button>
                   <button
                     type="button"
-                    className={`ot-toggle-btn ${contactType === "phone" ? "active" : ""}`}
+                    className={`ot-toggle-btn ${contactType === "phone" ? "ot-toggle-active" : ""}`}
                     onClick={() => {
                       setContactType("phone");
                       setContactValue("");
@@ -403,11 +395,10 @@ const OrderTracking = () => {
                     Phone
                   </button>
                 </div>
-              </div>
 
-              <div className="ot-input-wrapper">
                 <input
                   id="contactValue"
+                  className="ot-input ot-contact-input"
                   type={contactType === "email" ? "email" : "tel"}
                   placeholder={contactType === "email" ? "e.g. patron@hummingtone.com" : "e.g. 9876543210"}
                   value={contactValue}
@@ -416,50 +407,14 @@ const OrderTracking = () => {
               </div>
             </div>
 
-            <button type="submit" className="ot-submit-btn" disabled={loading}>
-              <SearchIcon />
+            <button type="submit" className="ot-track-btn" disabled={loading}>
+              <SearchIcon sx={{ fontSize: 18 }} />
               {loading ? "Locating Order..." : "Track Order"}
             </button>
           </form>
 
-          {error && <div className="ot-error-msg">{error}</div>}
+          {error && <div className="ot-error">{error}</div>}
         </section>
-
-        {/* Customer Order History */}
-        {customerOrders.length > 0 && (
-          <section className="ot-history-card">
-            <div className="ot-history-header">
-              <div className="ot-history-title-wrap">
-                <HistoryIcon />
-                <h3>Your Recent Orders</h3>
-              </div>
-            </div>
-
-            <div className="ot-history-list">
-              {customerOrders.map((histOrder) => (
-                <div
-                  key={histOrder.id || histOrder.order_number}
-                  className={`ot-history-item ${order?.order_number === histOrder.order_number ? "active" : ""}`}
-                  onClick={() => {
-                    setOrder(histOrder);
-                    setOrderNumber(histOrder.order_number);
-                  }}
-                >
-                  <div className="ot-hist-info">
-                    <strong>#{histOrder.order_number}</strong>
-                    <span>{formatDate(histOrder.created_at)}</span>
-                  </div>
-                  <div className="ot-hist-meta">
-                    <span className={`ot-status-badge ot-status-${histOrder.order_status}`}>
-                      {histOrder.order_status?.replace(/_/g, " ")}
-                    </span>
-                    <ArrowForwardIcon sx={{ fontSize: 16 }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Saved Orders */}
         {!order && myOrders.length > 0 && (

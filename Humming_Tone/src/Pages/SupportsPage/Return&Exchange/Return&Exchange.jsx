@@ -1135,7 +1135,7 @@ const ReturnExchange = () => {
             <div className="support-faq-grid">
               <div className="support-faq-card">
                 <h4 className="support-faq-question">
-                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#111827" }} />
+                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#000000" }} />
                   How do I book a return or exchange?
                 </h4>
                 <p className="support-faq-answer">
@@ -1146,7 +1146,7 @@ const ReturnExchange = () => {
 
               <div className="support-faq-card">
                 <h4 className="support-faq-question">
-                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#111827" }} />
+                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#000000" }} />
                   Can I return custom studio T-shirts?
                 </h4>
                 <p className="support-faq-answer">
@@ -1157,7 +1157,7 @@ const ReturnExchange = () => {
 
               <div className="support-faq-card">
                 <h4 className="support-faq-question">
-                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#111827" }} />
+                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#000000" }} />
                   How long does doorstep pickup take?
                 </h4>
                 <p className="support-faq-answer">
@@ -1168,7 +1168,7 @@ const ReturnExchange = () => {
 
               <div className="support-faq-card">
                 <h4 className="support-faq-question">
-                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#111827" }} />
+                  <HelpOutlineOutlinedIcon style={{ fontSize: "1.15rem", color: "#000000" }} />
                   Where do I track an existing return request?
                 </h4>
                 <p className="support-faq-answer">
